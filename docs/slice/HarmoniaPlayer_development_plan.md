@@ -807,7 +807,7 @@ Slice 6, the gate moved twice as scope expanded:
   own numbered slice instead.
 - **AppState decomposition refactor (pre-Pro milestone)** — the program
   that precedes the Pro tier. It carries no version label of its own:
-  releases are cut by tagging `main` (§11.17), so each completed stage
+  releases are cut by tagging `main` (§11.18), so each completed stage
   ships with whichever release is tagged after it lands. Design
   authority: `docs/slice/appstate_refactor_plan.md`.
   Opened stages: Slice 10 (token cleanup), Slice 12 (strict-concurrency
@@ -1026,7 +1026,7 @@ main-thread exception terminates the process and writes a crash report,
 adds a Debug-only launch-argument trigger to verify it in the real app,
 and guards the registration with a hosted unit test. The Slice 9-AA
 window-lifecycle decisions (D5) are unchanged. Ships in v1.0.1
-(see §11.17).
+(see §11.18).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1110,13 +1110,33 @@ the whole string out while the row keeps its two-line height, and the
 extra lines are painted over the next source. This slice removes the cap
 so every source row is as tall as its text, keys the rows by position so
 identical sources render as separate rows, and keeps the text selectable.
-Ships in v1.0.1 (see §11.17).
+Ships in v1.0.1 (see §11.18).
 
 | Slice | Content | Status |
 |---|---|---|
 | 21 | Source rows grow with their text; rows keyed by position | ✅ |
 
-### 11.17 Version Targets
+### 11.17 Slice 22: Resizable Settings Window (defect fix)
+
+**Spec:** `docs/slice/slice_22_micro.md`
+
+Defect-fix slice against the shipped app, outside the AppState
+decomposition refactor program. The Settings window is declared with the
+SwiftUI `Settings` scene, which on macOS 26 creates a window without the
+resizable style flag: it opens at 900 × 450 pt, its form needs about
+573 pt, and the user can neither drag it larger nor reach the lower
+sections without scrolling. This slice declares the window as a plain
+`Window("Settings", id: "settings")` scene like the Equalizer and Mini
+Player windows, supplies the app-menu "Settings…" item and ⌘, from
+`HarmoniaPlayerCommands`, opens the window at a size that shows the whole
+form, and leaves its frame to AppKit's per-scene autosave. Ships in
+v1.0.1 (see §11.18).
+
+| Slice | Content | Status |
+|---|---|---|
+| 22 | Settings as a resizable `Window` scene with its own menu command | ⬜ |
+
+### 11.18 Version Targets
 
 | Version | Gate | Description |
 |---|---|---|
@@ -1133,7 +1153,7 @@ slice has not opened yet has no slice number (no reservations).
 | 11 | Sleep/wake playback recovery | ✅ |
 | 17 | Crash-on-exception policy | ✅ |
 | 21 | File Info SOURCE section: a long URL overlaps the next row | ✅ |
-| at open | Settings window cannot be enlarged to fit its form without scrolling | not opened |
+| 22 | Settings window cannot be enlarged to fit its form without scrolling | ⬜ |
 | at open | Change-time persistence of `volume` and `activePlaylistIndex` (BL-17A-01) | not opened |
 | at open | Playlist interaction latency and CPU load while playing | not opened |
 | at open | Import speed for large batches | not opened |
