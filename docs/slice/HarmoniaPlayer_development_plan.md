@@ -1197,6 +1197,15 @@ open):
   USLT lyrics are written back here — `slice_pro_micro_draft.md` stage
   P4 currently places lyrics write-back in the Pro Tag Editor and defers
   timestamp editing past v2.0.0, so one of the two must move.
+- Alert presentation (one slice; folds in BL-22A-01). The five `NSAlert`
+  sites — the "Restart Required" prompt in `SettingsView` (hard-coded
+  English strings), and the export-failed / import-missing notices
+  duplicated between `HarmoniaPlayerCommands` and `PlaylistView` — become
+  SwiftUI `.alert` presentations routed through `AlertCenter` and
+  presented by `ContentView`, as the Slice 13 alerts are; the duplicate
+  pair collapses to one definition and the Settings strings get
+  localised keys. The relaunch keeps `NSApplication.shared.terminate`,
+  because the terminate-time save runs on `willTerminateNotification`.
 
 Release base: `main`. Releases are cut by tagging `main`; no release
 branch is used. v1.0.1 therefore carries everything on `main` at the

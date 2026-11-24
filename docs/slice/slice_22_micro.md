@@ -40,9 +40,8 @@ and up without limit, and remembers its frame like the other windows.
 
 - Rewriting the "Restart Required" `NSAlert` in `SettingsView` (and the
   four other `NSAlert` sites) as SwiftUI `.alert`, and localising its
-  strings → own slice; Chen decides its scope (one site or all five) and
-  its placement (v1.0.1 table or pre-Pro candidates). Recorded as
-  BL-22A-01.
+  strings → one pre-Pro slice covering all five sites (development plan,
+  pre-Pro candidates: "Alert presentation"). Recorded as BL-22A-01.
 - Any change to the form's contents, section order, control identifiers,
   or the `SettingsStore` → unchanged; the 9 UITests keep their
   identifiers.
@@ -223,8 +222,9 @@ by the scene id, not an app key).
    "Restart Required" prompt with `NSAlert` and hard-coded English
    strings; the project's other prompts use SwiftUI `.alert` with
    localised keys (`ContentView`, `EQView`). Four more `NSAlert` sites
-   exist (`HarmoniaPlayerCommands` ×2, `PlaylistView` ×2). Target: its own
-   slice; scope and placement decided by Chen when it opens.
+   exist (`HarmoniaPlayerCommands` ×2, `PlaylistView` ×2). Target: one
+   pre-Pro slice covering all five sites (development plan, pre-Pro
+   candidates: "Alert presentation"), numbered when it opens.
 
 ### Files
 
