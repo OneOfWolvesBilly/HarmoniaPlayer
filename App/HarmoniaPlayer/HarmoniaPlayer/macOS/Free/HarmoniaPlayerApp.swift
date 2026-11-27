@@ -196,13 +196,18 @@ struct HarmoniaPlayerApp: App {
         .windowResizability(.contentMinSize)
         .defaultLaunchBehavior(.suppressed)
 
-        Settings {
+        // Settings — single-instance window. Opened via the app menu's
+        // Settings… item (⌘,) in HarmoniaPlayerCommands; never restored at launch.
+        Window("Settings", id: "settings") {
             // SettingsView reads only the settings store; nothing in this
             // subtree reads AppState.
             SettingsView()
                 .environment(appState.settingsStore)
         }
         .windowResizability(.contentMinSize)
+        .defaultSize(width: 720, height: 680)
+        .defaultLaunchBehavior(.suppressed)
+        .commandsRemoved()
     }
 }
 

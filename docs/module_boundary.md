@@ -605,7 +605,7 @@ from the store directly. `SettingsView`, `PaywallView`, `PlaylistView`,
 and `MiniPlayerView` declare `@Environment(SettingsStore.self)` (with
 `@Bindable` for the toggle and pickers); `HarmoniaPlayerApp` injects the
 store on the main window scene (PaywallView is a sheet there), the Mini
-Player scene, and the Settings scene, whose subtree no longer reads
+Player scene, and the Settings window scene, whose subtree no longer reads
 AppState. The §4.8(c) injection rules apply unchanged.
 
 ### 4.10 PlaybackController Placement, PlaylistContext, and Root-Wired Closures

@@ -1035,7 +1035,7 @@ final class LyricsStore {
 
 **Location:** `Shared/Models/SettingsStore.swift`
 
-**Purpose:** `@MainActor @Observable` store owning the user settings, the Free/Pro tier state, and the UI string bundle — the third feature store extracted from AppState under the AppState decomposition program (Slice 16-A). Owns the `IAPManager` and the settings `UserDefaults` keys. Lives in `Shared/Models/` for the same reason `AlertCenter` does. Views whose body reads settings state (`SettingsView`, `PaywallView`, and the tier / string-bundle reads of `PlaylistView` and `MiniPlayerView`) observe it via `@Environment(SettingsStore.self)` — injected on the main window scene (PaywallView is a sheet there), the Mini Player scene, and the Settings scene by `HarmoniaPlayerApp` — with `@Bindable` providing the toggle and picker bindings.
+**Purpose:** `@MainActor @Observable` store owning the user settings, the Free/Pro tier state, and the UI string bundle — the third feature store extracted from AppState under the AppState decomposition program (Slice 16-A). Owns the `IAPManager` and the settings `UserDefaults` keys. Lives in `Shared/Models/` for the same reason `AlertCenter` does. Views whose body reads settings state (`SettingsView`, `PaywallView`, and the tier / string-bundle reads of `PlaylistView` and `MiniPlayerView`) observe it via `@Environment(SettingsStore.self)` — injected on the main window scene (PaywallView is a sheet there), the Mini Player scene, and the Settings window scene by `HarmoniaPlayerApp` — with `@Bindable` providing the toggle and picker bindings.
 
 ```swift
 @MainActor @Observable

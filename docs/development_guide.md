@@ -846,6 +846,7 @@ localized app name and changes per language and on rename.
 | Main window | `Window("Harmonia Player", id: "main")` | `main` |
 | MiniPlayer | `Window("Mini Player", id: "mini-player")` | `mini-player` |
 | Equalizer | `Window("Equalizer", id: "equalizer-window")` | `equalizer-window` |
+| Settings | `Window("Settings", id: "settings")` | `settings` |
 | File Info | `WindowGroup(for: Track.ID.self)` | keyed by `Track.ID` |
 
 Every top-level `Window` scene receives its identifier from the `Window(id:)`

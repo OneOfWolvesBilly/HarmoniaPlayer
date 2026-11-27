@@ -134,6 +134,7 @@
 "help_reset_columns" = "Reset column layout";
 
 "menu_main_window" = "Main Window";
+"menu_settings" = "Settings…";
 
 // Slice 8-B: Mini Player
 "menu_mini_player" = "Mini Player";

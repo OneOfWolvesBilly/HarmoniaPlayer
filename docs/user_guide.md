@@ -331,7 +331,9 @@ Close the Mini Player to return focus to the main window.
 
 ## Settings
 
-Open via **HarmoniaPlayer → Settings…** or **`⌘,`**.
+Open via **Harmonia Player → Settings…** or **`⌘,`**. The window opens
+showing every section and can be resized freely; it remembers its size
+and position.
 
 ### Playlist
 

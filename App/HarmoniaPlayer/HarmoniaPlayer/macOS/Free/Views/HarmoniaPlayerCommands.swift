@@ -58,6 +58,15 @@ struct HarmoniaPlayerCommands: Commands {
     }
 
     var body: some Commands {
+        // App menu — Settings… (⌘,). The Settings window is a plain Window
+        // scene, so the item SwiftUI adds for a Settings scene is supplied here.
+        CommandGroup(replacing: .appSettings) {
+            Button(L("menu_settings")) {
+                openWindow(id: "settings")
+            }
+            .keyboardShortcut(",", modifiers: .command)
+        }
+
         // Remove default "New" item — not applicable for a music player.
         CommandGroup(replacing: .newItem) {}
 
