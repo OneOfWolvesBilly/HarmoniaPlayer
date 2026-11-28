@@ -221,6 +221,15 @@ method: `FileInfoView.swift` keeps zero warnings; the app-target rows
 `AppDelegate.swift` 2) and the deduplicated total (417) are unchanged.
 The tables below stand as recorded.
 
+**Slice 22-A re-measurement.** The Settings window change replaced one
+scene block in `HarmoniaPlayerApp.swift` (a row of 14) and added one
+`CommandGroup` to `HarmoniaPlayerCommands.swift` (no row). Re-measured on a
+clean build with the same counting method: `HarmoniaPlayerApp.swift` stays
+at 14 with the same dominant kind, `HarmoniaPlayerCommands.swift` keeps
+zero warnings, and the app-target rows (`PlaylistView.swift` 16,
+`HarmoniaPlayerApp.swift` 14, `AppDelegate.swift` 2) are unchanged. The
+tables below stand as recorded.
+
 **App target — 32**
 
 | File | Warnings | Dominant kind |

@@ -25,7 +25,7 @@ and up without limit, and remembers its frame like the other windows.
 
 | Sub-slice | Content | Tier | Status |
 |---|---|---|---|
-| 22-A | Settings as a resizable `Window` scene with its own menu command | Free | ⬜ |
+| 22-A | Settings as a resizable `Window` scene with its own menu command | Free | ✅ |
 
 ### Goals
 
@@ -92,7 +92,7 @@ ships).
 
 ---
 
-## Slice 22-A: Settings as a resizable Window scene ⬜
+## Slice 22-A: Settings as a resizable Window scene ✅
 
 ### Goal
 
@@ -281,3 +281,43 @@ guarantee.
   prompt); the AC3 check is repeated per pack.
 - Token discipline: `grep -nE "Slice [0-9]|v[0-9]+\.[0-9]"` on the added
   lines before the commit.
+
+Execution amendments (recorded at close-out):
+
+- Red set empty, as the matrix states; green is the scene block, the
+  `CommandGroup`, the three strings entries, and the five living-doc
+  edits, in one commit.
+- AC7 on a clean build: 572 passed / 5 skipped / 0 failed = unit 563 / 5 /
+  0 plus the 9 UITests, both Settings UITests included.
+- AC8: deduplicated `warning:` lines on the clean build — app target 32
+  (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+  `AppDelegate.swift` 2), `HarmoniaPlayerCommands.swift` 0; unchanged.
+- AC2 observed: the app menu holds one "Settings…" item; the menu click
+  and ⌘, open the same single window. The app menu is titled
+  "Harmonia Player" (the product name), not "HarmoniaPlayer" as the Goals
+  and AC2 write it; the user guide sentence edited by this slice uses the
+  product name. ⌘, posted through System Events `keystroke ","` does not
+  reach the app, while a `key code 43` press with the command modifier
+  does; a physical ⌘, behaves like the latter.
+- AC3 observed in en, zh-Hant, ja: first open 720 × 680 pt, no scroll bar,
+  all four sections and the bottom card visible.
+- AC4 observed: zoom and minimize enabled; resize to 1200 × 900 accepted
+  once the window was moved to the top of the screen (at its default
+  position the screen edge clipped the height to 854); shrinking stops at
+  a window frame of 420 × 352 pt, which is the 420 × 320 content minimum
+  plus the 32 pt title bar, and the vertical scroll bar is present there.
+- AC5 observed: 800 × 750 restored after ⌘W / ⌘, and after quit /
+  relaunch; Settings not open at launch; frame stored under
+  `NSWindow Frame settings`. The old
+  `NSWindow Frame com_apple_SwiftUI_Settings_window` entry stays unread.
+- AC6 observed: Window menu = Minimize … Bring All to Front, Arrange in
+  Front, Main Window, Mini Player, Equalizer; no Settings item; ⌘⌥E opens
+  the Equalizer as before.
+- AC10 full-read audit found three pre-existing drifts outside this
+  slice's frozen scope, left for a documentation pass:
+  `api_reference.md` §5.11 says Commands receive no SwiftUI environment,
+  while `HarmoniaPlayerCommands` has read `@Environment(\.openWindow)`
+  since the Window-menu slice; the `user_guide.md` menu sketch omits the
+  app menu; the `HarmoniaPlayerCommands.swift` header comment lists only
+  Add Files…, Undo/Redo and Playback, omitting the Window items and the
+  new Settings… item.

@@ -1134,7 +1134,7 @@ v1.0.1 (see §11.18).
 
 | Slice | Content | Status |
 |---|---|---|
-| 22 | Settings as a resizable `Window` scene with its own menu command | ⬜ |
+| 22 | Settings as a resizable `Window` scene with its own menu command | ✅ |
 
 ### 11.18 Version Targets
 
@@ -1153,7 +1153,7 @@ slice has not opened yet has no slice number (no reservations).
 | 11 | Sleep/wake playback recovery | ✅ |
 | 17 | Crash-on-exception policy | ✅ |
 | 21 | File Info SOURCE section: a long URL overlaps the next row | ✅ |
-| 22 | Settings window cannot be enlarged to fit its form without scrolling | ⬜ |
+| 22 | Settings window cannot be enlarged to fit its form without scrolling | ✅ |
 | at open | Change-time persistence of `volume` and `activePlaylistIndex` (BL-17A-01) | not opened |
 | at open | Playlist interaction latency and CPU load while playing | not opened |
 | at open | Import speed for large batches | not opened |
