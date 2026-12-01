@@ -1159,6 +1159,7 @@ slice has not opened yet has no slice number (no reservations).
 | at open | Import speed for large batches | not opened |
 | at open | Player panel: the top-trailing controls (lyrics, equalizer, more) overlay the album art instead of stacking above it; its own slice, handled immediately after the Settings window item | not opened |
 | at open | Player panel: the album art flashes dark while the volume is adjusted (suspected cause, to be confirmed at open: the art is re-decoded on every player re-render and cross-fades inside the volume label's animation); its own slice, handled immediately after the player-panel control item and before the playlist-latency item | not opened |
+| at open | Secondary windows come back at relaunch: the Equalizer is restored when it was open at quit, and the Mini Player is kept away only by a close-on-launch workaround in `HarmoniaPlayerApp.init`; declare `.restorationBehavior(.disabled)` on the Mini Player, Equalizer, Settings, and File Info scenes and retire the workaround (`slice_window_restoration_micro_draft.md`); its own slice, position in the order decided at open | not opened |
 
 Deferred past v1.0.1: legacy tag-text encoding (ID3 text without a
 declared Unicode encoding) — no operational impact while tag editing
@@ -1206,6 +1207,13 @@ open):
   pair collapses to one definition and the Settings strings get
   localised keys. The relaunch keeps `NSApplication.shared.terminate`,
   because the terminate-time save runs on `willTerminateNotification`.
+  Two facts recorded at the Slice 22 product test feed this slice's
+  design: the current relaunch does not work (`/usr/bin/open` on the
+  still-running bundle only activates it, then the process terminates
+  and nothing comes back), and in-app strings already follow
+  `SettingsStore.languageBundle` live, so only the system-supplied
+  strings that read `AppleLanguages` need a relaunch at all — whether
+  the prompt and the relaunch are kept is decided when this slice opens.
 
 Release base: `main`. Releases are cut by tagging `main`; no release
 branch is used. v1.0.1 therefore carries everything on `main` at the
