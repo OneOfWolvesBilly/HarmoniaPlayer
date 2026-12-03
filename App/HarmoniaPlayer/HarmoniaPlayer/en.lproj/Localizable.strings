@@ -81,6 +81,9 @@
 "settings_section_playlist" = "Playlist";
 "settings_allow_duplicates" = "Allow duplicate tracks";
 "settings_allow_duplicates_desc" = "When enabled, the same file can be added to the playlist more than once.";
+"settings_section_player" = "Now Playing";
+"settings_utility_row_collapse_delay" = "Collapse more controls after";
+"settings_utility_row_collapse_never" = "Never";
 "settings_section_language" = "Language";
 "settings_language_system" = "System Default";
 

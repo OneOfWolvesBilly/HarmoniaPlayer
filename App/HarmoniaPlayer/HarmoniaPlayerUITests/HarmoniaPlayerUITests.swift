@@ -100,6 +100,73 @@ final class HarmoniaPlayerUITests: XCTestCase {
                       "shuffle-button must exist in PlayerView")
     }
 
+    // MARK: - Utility Row Tests
+
+    /// Verifies that the more button sits above the album art and that
+    /// clicking it reveals the lyrics, Equalizer, and Mini Player buttons
+    /// in that order, left to right.
+    func testMoreButton_ExpandsUtilityRowAboveAlbumArt() {
+        let moreButton = app.buttons["more-button"]
+        XCTAssertTrue(moreButton.waitForExistence(timeout: 5),
+                      "more-button must exist in PlayerView")
+        XCTAssertFalse(app.buttons["lyrics-toggle"].exists,
+                       "lyrics-toggle must be hidden while the row is collapsed")
+
+        moreButton.click()
+
+        let lyrics = app.buttons["lyrics-toggle"]
+        let equalizer = app.buttons["equalizer-button"]
+        let miniPlayer = app.buttons["mini-player-button"]
+        XCTAssertTrue(lyrics.waitForExistence(timeout: 2),
+                      "lyrics-toggle must appear after clicking more-button")
+        XCTAssertTrue(equalizer.waitForExistence(timeout: 2),
+                      "equalizer-button must appear after clicking more-button")
+        XCTAssertTrue(miniPlayer.waitForExistence(timeout: 2),
+                      "mini-player-button must appear after clicking more-button")
+
+        XCTAssertLessThan(lyrics.frame.minX, equalizer.frame.minX,
+                          "lyrics-toggle must be left of equalizer-button")
+        XCTAssertLessThan(equalizer.frame.minX, miniPlayer.frame.minX,
+                          "equalizer-button must be left of mini-player-button")
+        XCTAssertLessThan(miniPlayer.frame.minX, moreButton.frame.minX,
+                          "mini-player-button must be left of more-button")
+
+        let albumArt = app.descendants(matching: .any)["album-art"]
+        XCTAssertTrue(albumArt.waitForExistence(timeout: 2),
+                      "album-art must exist in PlayerView")
+        XCTAssertLessThanOrEqual(moreButton.frame.maxY, albumArt.frame.minY,
+                                 "more-button must sit above the album art")
+    }
+
+    /// Verifies that an expanded utility row collapses on its own once
+    /// the pointer has left it for the configured delay (1 s here, set
+    /// through the UserDefaults argument domain).
+    func testUtilityRow_CollapsesAfterPointerLeaves() {
+        app.terminate()
+        app.launchArguments += ["-hp.utilityRowCollapseDelay", "1.0"]
+        app.launch()
+        app.activate()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 10),
+                      "Main window must appear after relaunch")
+        window.click()
+
+        let moreButton = app.buttons["more-button"]
+        XCTAssertTrue(moreButton.waitForExistence(timeout: 5),
+                      "more-button must exist in PlayerView")
+        moreButton.click()
+
+        let lyrics = app.buttons["lyrics-toggle"]
+        XCTAssertTrue(lyrics.waitForExistence(timeout: 2),
+                      "lyrics-toggle must appear after clicking more-button")
+
+        // Move the pointer off the utility row.
+        app.buttons["add-files-button"].hover()
+
+        XCTAssertTrue(lyrics.waitForNonExistence(timeout: 4),
+                      "lyrics-toggle must disappear once the pointer has left the row for the delay")
+    }
+
     // MARK: - Playlist Tests
 
     /// Verifies the add-files button is accessible.

@@ -21,7 +21,8 @@ struct SettingsView: View {
     @AppStorage("hp.marqueeSpeed") private var marqueeSpeed: Double = 40.0
     @AppStorage("hp.marqueePause") private var marqueePause: Double = 1.0
     @AppStorage("hp.miniPlayerAlwaysOnTop") private var alwaysOnTop: Bool = true
-    
+    @AppStorage("hp.utilityRowCollapseDelay") private var utilityRowCollapseDelay: Double = 3.0
+
     // MARK: - Localization helper
     
     private func L(_ key: String) -> String {
@@ -55,6 +56,32 @@ struct SettingsView: View {
                 .accessibilityElement(children: .contain)
             } header: {
                 Text(L("settings_section_playlist"))
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(L("settings_utility_row_collapse_delay"))
+                        Spacer()
+                        Text(utilityRowCollapseDelay > 10
+                             ? L("settings_utility_row_collapse_never")
+                             : String(format: "%.1f s", utilityRowCollapseDelay))
+                            .monospacedDigit()
+                            .foregroundStyle(Color.secondary)
+                    }
+                    Slider(value: $utilityRowCollapseDelay, in: 1...10.5, step: 0.5)
+                        .accessibilityIdentifier("utility-row-collapse-delay-slider")
+                }
+
+                HStack {
+                    Spacer()
+                    Button(L("settings_marquee_reset")) {
+                        utilityRowCollapseDelay = 3.0
+                    }
+                    .accessibilityIdentifier("utility-row-collapse-reset-button")
+                }
+            } header: {
+                Text(L("settings_section_player"))
             }
 
             Section {

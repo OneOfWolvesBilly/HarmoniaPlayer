@@ -823,7 +823,7 @@ nonisolated enum EQSchemaMigrator {
 
 **Location:** `Shared/Models/EQCoordinator.swift`
 
-**Purpose:** `@MainActor` `ObservableObject` that owns all EQ-related observable state for the UI layer. Coordinates between `EQService` (the Application Layer view of HarmoniaCore's EQ control surface) and `EQPersistenceStore`. Slice 9-K. Lives in `Shared/Models/` (not `Services/`) because, like `AppState`, it is a state-bearing observable object rather than a stateless service. AppState holds a single `let eqCoordinator: EQCoordinator`; `EQWindow` reads EQ state via `appState.eqCoordinator.…`, and `PlayerView`'s toolbar EQ button observes the coordinator directly via `@EnvironmentObject` (`HarmoniaPlayerApp` injects `appState.eqCoordinator` on the main window scene).
+**Purpose:** `@MainActor` `ObservableObject` that owns all EQ-related observable state for the UI layer. Coordinates between `EQService` (the Application Layer view of HarmoniaCore's EQ control surface) and `EQPersistenceStore`. Slice 9-K. Lives in `Shared/Models/` (not `Services/`) because, like `AppState`, it is a state-bearing observable object rather than a stateless service. AppState holds a single `let eqCoordinator: EQCoordinator`; `EQWindow` reads EQ state via `appState.eqCoordinator.…`, and `PlayerView`'s Equalizer button observes the coordinator directly via `@EnvironmentObject` (`HarmoniaPlayerApp` injects `appState.eqCoordinator` on the main window scene).
 
 ```swift
 @MainActor
@@ -1474,6 +1474,7 @@ persisted via `UserDefaults` with `hp.` prefix keys.
 | `hp.marqueeSpeed` | `Double` (pt/s, default 40) | `@AppStorage` (`SettingsView` / `MarqueeText`) |
 | `hp.marqueePause` | `Double` (seconds, default 1.0) | `@AppStorage` (`SettingsView` / `MarqueeText`) |
 | `hp.miniPlayerAlwaysOnTop` | `Bool` (default `true`) | `@AppStorage` (`SettingsView` / `MiniPlayerView`) |
+| `hp.utilityRowCollapseDelay` | `Double` (seconds, default 3.0; above 10 = never) | `@AppStorage` (`SettingsView` / `PlayerView`) |
 
 **EQ schema versioning (Slice 9-K).** The `hp.eq.*` keys are managed by `EQPersistenceStore` (see §5.6), independent of `AppState.saveState()`. Current schema version is `1`. On `load()`, an absent `hp.eq.schemaVersion` indicates a fresh install — the store stamps version 1 and returns `EQPersistedState.defaults`. A present version is decoded and lifted to the current version via `EQSchemaMigrator.migrate(...)` (see §5.7). Future slices (per-track EQ, user-adjustable Q) bump the version; older builds reading a newer version fall back to defaults rather than corrupting state.
 

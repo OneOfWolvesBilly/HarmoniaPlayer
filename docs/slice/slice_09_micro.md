@@ -3690,6 +3690,9 @@ still point at the old bundle name after the rename shipped:
    - The lyrics panel is unchanged (`showLyrics && currentTrack != nil`; empty
      state + Recheck when the track has no lyrics). `hasAny` drives the panel's
      content-vs-empty-state, **not** button visibility.
+   - Revised by Slice 23-A: the lyrics toggle sits in the player's utility
+     row and is shown while that row is expanded; the disabled rule is
+     unchanged.
    - **Supersedes 9-J's button-visibility clause.** 9-J §"Button visibility —
      resolution pipeline (β strategy)" step 3 recorded *"Button visibility binds
      to `hasAny`"* and a done-criterion recorded *"shows lyrics toggle button

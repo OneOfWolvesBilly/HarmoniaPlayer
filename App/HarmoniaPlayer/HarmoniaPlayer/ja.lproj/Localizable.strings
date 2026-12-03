@@ -81,6 +81,9 @@
 "settings_section_playlist" = "プレイリスト";
 "settings_allow_duplicates" = "重複トラックを許可";
 "settings_allow_duplicates_desc" = "有効にすると、同じファイルをプレイリストに複数回追加できます。";
+"settings_section_player" = "再生パネル";
+"settings_utility_row_collapse_delay" = "その他のコントロールを自動で閉じる";
+"settings_utility_row_collapse_never" = "しない";
 "settings_section_language" = "言語";
 "settings_language_system" = "システムに従う";
 

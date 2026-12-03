@@ -70,7 +70,7 @@ To build from source instead, see
 ### Interface overview
 
 - **Playlist tabs (top):** switch between playlists; click `+` to create a new one
-- **Now Playing area:** album artwork, track info, progress bar, transport controls, shuffle/repeat, volume
+- **Now Playing area:** a more button (…) above the artwork that expands to lyrics, Equalizer, and Mini Player buttons and folds back up a few seconds after the pointer leaves it (adjustable in Settings → Now Playing); album artwork, track info, progress bar, transport controls, shuffle/repeat, volume
 - **Playlist table (bottom):** your tracks with customisable columns; drag rows to reorder, click column headers to sort
 
 ---
@@ -270,9 +270,10 @@ each window with **`⌘W`** or the window's close button.
 
 ## Lyrics
 
-Click the **speech-bubble button** in the top-right of the Now Playing
-area to open the Lyrics panel (it slides in as a third column). The
-button is always visible and is disabled when no track is loaded.
+Click the **more button (…)** above the album artwork, then the
+**speech-bubble button** that appears, to open the Lyrics panel (it slides
+in as a third column). The speech-bubble button is disabled when no track
+is loaded.
 
 ### Where lyrics come from
 
@@ -318,7 +319,8 @@ the file onto the app as described above.
 ## Mini Player
 
 Open a compact floating player window via **Window → Mini Player**
-(**`⇧⌘M`** — press again to switch back to the main window). The Mini Player:
+(**`⇧⌘M`** — press again to switch back to the main window) or the Mini
+Player button in the Now Playing area's expanded more row. The Mini Player:
 
 - Shows the current track title and artist with a marquee scroll for long names
 - Provides previous / play / pause / next controls
@@ -339,6 +341,12 @@ and position.
 
 - **Allow duplicate tracks** — by default, dropping a file already in the
   playlist is skipped. Enable to allow duplicates.
+
+### Now Playing
+
+- **Collapse more controls after** — how long the expanded more row stays
+  open once the pointer leaves it (1–10 s, default 3 s; drag to the far
+  right for Never). **Reset to Defaults** restores 3 s.
 
 ### Mini Player
 

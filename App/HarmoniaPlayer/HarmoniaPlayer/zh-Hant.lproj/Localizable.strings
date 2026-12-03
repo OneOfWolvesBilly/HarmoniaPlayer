@@ -81,6 +81,9 @@
 "settings_section_playlist" = "播放清單";
 "settings_allow_duplicates" = "允許重複曲目";
 "settings_allow_duplicates_desc" = "啟用後，同一個檔案可以多次加入播放清單。";
+"settings_section_player" = "播放面板";
+"settings_utility_row_collapse_delay" = "更多控制鈕自動收合";
+"settings_utility_row_collapse_never" = "永不";
 "settings_section_language" = "語言";
 "settings_language_system" = "跟隨系統";
 

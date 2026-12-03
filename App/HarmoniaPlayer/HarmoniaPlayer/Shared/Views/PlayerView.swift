@@ -20,6 +20,10 @@
 //  - Album art is loaded from `currentTrack.artworkData` if available;
 //    otherwise a grey rounded-rectangle placeholder with a music note icon
 //    is shown.
+//  - The utility controls form the column's first row above the album
+//    art; only the more button is shown until it is clicked, and the row
+//    collapses by itself once the pointer has been off it for
+//    `hp.utilityRowCollapseDelay` seconds.
 //  - The seek slider uses a local `isSeeking` flag to freeze the displayed
 //    position while the user is dragging. On drag end (`editing == false`),
 //    `playbackController.seek(to:)` is called with the final slider value.
@@ -42,6 +46,7 @@ import AppKit
 /// Right-panel now-playing and transport controls view.
 ///
 /// Displays:
+/// - Utility row: more button, expanding to lyrics, Equalizer, Mini Player
 /// - Album art (from metadata) or a placeholder
 /// - Track title and artist
 /// - Seek slider with current position and total duration
@@ -70,6 +75,22 @@ struct PlayerView: View {
     /// Task that delays hiding the volume label after drag ends.
     @State private var volumeLabelHideTask: Task<Void, Never>? = nil
 
+    /// `true` while the utility row shows the lyrics, Equalizer, and Mini
+    /// Player buttons; toggled by the "more" button.
+    @State private var isUtilityRowExpanded = false
+
+    /// Seconds the pointer must stay off the expanded utility row before it
+    /// collapses on its own; above 10 means never. Set in Settings.
+    @AppStorage("hp.utilityRowCollapseDelay") private var utilityRowCollapseDelay: Double = 3.0
+
+    /// `true` while the pointer is over the utility row; no countdown runs
+    /// while it is.
+    @State private var isUtilityRowHovered = false
+
+    /// Countdown that collapses the utility row; cancelled whenever the
+    /// pointer returns to the row or the row is collapsed by hand.
+    @State private var utilityRowCollapseTask: Task<Void, Never>? = nil
+
     // MARK: - Localization helper
 
     private func L(_ key: String) -> String {
@@ -77,72 +98,17 @@ struct PlayerView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            VStack(spacing: 16) {
-                albumArtView
-                metadataView
-                seekSliderView
-                transportControlsView
-                modeControlsView
-                volumeSliderView
-                statusLabelView
-            }
-            .padding(20)
-
-            // Top-trailing controls
-            HStack(spacing: 8) {
-                // Lyrics toggle — always visible; disabled when no track is
-                // loaded. The panel handles the no-lyrics empty state with a
-                // Recheck button so users can drop in a sidecar .lrc and
-                // refresh without re-loading the track.
-                Button {
-                    lyricsStore.toggleLyrics()
-                } label: {
-                    Image(systemName: lyricsStore.showLyrics
-                          ? "text.bubble.fill"
-                          : "text.bubble")
-                        .font(.system(size: 16))
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help(L("lyrics_toggle"))
-                .accessibilityIdentifier("lyrics-toggle")
-                .disabled(playbackController.currentTrack == nil)
-
-                // Equalizer — opens the EQ window (Slice 9-K commit 7-A).
-                // Always visible; icon tint reflects EQ enabled state so
-                // users see at a glance whether the EQ chain is active.
-                // Mirrors lyrics-toggle plain-button + .help() pattern.
-                Button {
-                    openWindow(id: "equalizer-window")
-                } label: {
-                    Image(systemName: "slider.vertical.3")
-                        .font(.system(size: 16))
-                        .foregroundStyle(eqCoordinator.isEnabled
-                                         ? Color.accentColor
-                                         : .secondary)
-                }
-                .buttonStyle(.plain)
-                .help(L("menu_equalizer"))
-                .accessibilityIdentifier("equalizer-button")
-
-                // Ellipsis menu (mini player + future actions)
-                Menu {
-                    Button {
-                        openWindow(id: "mini-player")
-                    } label: {
-                        Label(L("menu_mini_player"), systemImage: "rectangle.compress.vertical")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 16))
-                        .foregroundStyle(.secondary)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-            }
-            .padding(12)
+        VStack(spacing: 16) {
+            utilityRowView
+            albumArtView
+            metadataView
+            seekSliderView
+            transportControlsView
+            modeControlsView
+            volumeSliderView
+            statusLabelView
         }
+        .padding(20)
         // Drag-and-drop lyrics attach: a `.lrc` file dropped anywhere on
         // the player panel attaches to the current track. Acceptance is
         // decided by the store (`.lrc` extension + a current track).
@@ -154,6 +120,95 @@ struct PlayerView: View {
             }
             return accepted
         }
+    }
+
+    // MARK: - Utility Row
+
+    /// "More" button at the trailing edge; when expanded, the lyrics
+    /// toggle, Equalizer, and Mini Player buttons slide in to its left.
+    private var utilityRowView: some View {
+        HStack(spacing: 8) {
+            if isUtilityRowExpanded {
+                Group {
+                    // Lyrics toggle — disabled when no track is loaded. The
+                    // panel handles the no-lyrics empty state with a Recheck
+                    // button so users can drop in a sidecar .lrc and refresh
+                    // without re-loading the track.
+                    Button {
+                        lyricsStore.toggleLyrics()
+                    } label: {
+                        Image(systemName: lyricsStore.showLyrics
+                              ? "text.bubble.fill"
+                              : "text.bubble")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("lyrics_toggle"))
+                    .accessibilityIdentifier("lyrics-toggle")
+                    .disabled(playbackController.currentTrack == nil)
+
+                    // Equalizer — opens the EQ window.
+                    // Icon tint reflects EQ enabled state so users see at a
+                    // glance whether the EQ chain is active.
+                    // Mirrors lyrics-toggle plain-button + .help() pattern.
+                    Button {
+                        openWindow(id: "equalizer-window")
+                    } label: {
+                        Image(systemName: "slider.vertical.3")
+                            .font(.system(size: 16))
+                            .foregroundStyle(eqCoordinator.isEnabled
+                                             ? Color.accentColor
+                                             : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("menu_equalizer"))
+                    .accessibilityIdentifier("equalizer-button")
+
+                    // Mini Player — opens the Mini Player window.
+                    Button {
+                        openWindow(id: "mini-player")
+                    } label: {
+                        Image(systemName: "rectangle.compress.vertical")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("menu_mini_player"))
+                    .accessibilityIdentifier("mini-player-button")
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+
+            // More — expands or collapses the row.
+            Button {
+                utilityRowCollapseTask?.cancel()
+                withAnimation(.easeOut(duration: 0.2)) {
+                    isUtilityRowExpanded.toggle()
+                }
+                if isUtilityRowExpanded && !isUtilityRowHovered {
+                    scheduleUtilityRowCollapse()
+                }
+            } label: {
+                Image(systemName: isUtilityRowExpanded
+                      ? "ellipsis.circle.fill"
+                      : "ellipsis.circle")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("more-button")
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .onHover { hovering in
+            isUtilityRowHovered = hovering
+            if hovering {
+                utilityRowCollapseTask?.cancel()
+            } else if isUtilityRowExpanded {
+                scheduleUtilityRowCollapse()
+            }
+        }
+        .onDisappear { utilityRowCollapseTask?.cancel() }
     }
 
     // MARK: - Album Art
@@ -424,6 +479,20 @@ struct PlayerView: View {
     }
 
     // MARK: - Helpers
+
+    /// Starts the pointer-away countdown; collapses the row when it ends.
+    /// Does nothing when the delay is set to "Never" (above 10 s).
+    private func scheduleUtilityRowCollapse() {
+        utilityRowCollapseTask?.cancel()
+        guard utilityRowCollapseDelay <= 10 else { return }
+        utilityRowCollapseTask = Task {
+            try? await Task.sleep(for: .seconds(utilityRowCollapseDelay))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) {
+                isUtilityRowExpanded = false
+            }
+        }
+    }
 
     /// SF Symbol name for the current repeat mode.
     private var repeatIcon: String {
