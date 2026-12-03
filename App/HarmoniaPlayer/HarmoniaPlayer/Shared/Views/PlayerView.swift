@@ -195,6 +195,7 @@ struct PlayerView: View {
                       : "ellipsis.circle")
                     .font(.system(size: 16))
                     .foregroundStyle(.secondary)
+                    .contentTransition(.symbolEffect(.replace))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("more-button")
