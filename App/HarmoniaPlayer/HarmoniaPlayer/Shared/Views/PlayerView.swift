@@ -75,22 +75,6 @@ struct PlayerView: View {
     /// Task that delays hiding the volume label after drag ends.
     @State private var volumeLabelHideTask: Task<Void, Never>? = nil
 
-    /// `true` while the utility row shows the lyrics, Equalizer, and Mini
-    /// Player buttons; toggled by the "more" button.
-    @State private var isUtilityRowExpanded = false
-
-    /// Seconds the pointer must stay off the expanded utility row before it
-    /// collapses on its own; above 10 means never. Set in Settings.
-    @AppStorage("hp.utilityRowCollapseDelay") private var utilityRowCollapseDelay: Double = 3.0
-
-    /// `true` while the pointer is over the utility row; no countdown runs
-    /// while it is.
-    @State private var isUtilityRowHovered = false
-
-    /// Countdown that collapses the utility row; cancelled whenever the
-    /// pointer returns to the row or the row is collapsed by hand.
-    @State private var utilityRowCollapseTask: Task<Void, Never>? = nil
-
     // MARK: - Localization helper
 
     private func L(_ key: String) -> String {
@@ -99,7 +83,9 @@ struct PlayerView: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            utilityRowView
+            // Own view struct: its expand / hover / countdown state re-renders
+            // the row alone, never this body or the album art.
+            UtilityRowView()
             albumArtView
             metadataView
             seekSliderView
@@ -120,96 +106,6 @@ struct PlayerView: View {
             }
             return accepted
         }
-    }
-
-    // MARK: - Utility Row
-
-    /// "More" button at the trailing edge; when expanded, the lyrics
-    /// toggle, Equalizer, and Mini Player buttons slide in to its left.
-    private var utilityRowView: some View {
-        HStack(spacing: 8) {
-            if isUtilityRowExpanded {
-                Group {
-                    // Lyrics toggle — disabled when no track is loaded. The
-                    // panel handles the no-lyrics empty state with a Recheck
-                    // button so users can drop in a sidecar .lrc and refresh
-                    // without re-loading the track.
-                    Button {
-                        lyricsStore.toggleLyrics()
-                    } label: {
-                        Image(systemName: lyricsStore.showLyrics
-                              ? "text.bubble.fill"
-                              : "text.bubble")
-                            .font(.system(size: 16))
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help(L("lyrics_toggle"))
-                    .accessibilityIdentifier("lyrics-toggle")
-                    .disabled(playbackController.currentTrack == nil)
-
-                    // Equalizer — opens the EQ window.
-                    // Icon tint reflects EQ enabled state so users see at a
-                    // glance whether the EQ chain is active.
-                    // Mirrors lyrics-toggle plain-button + .help() pattern.
-                    Button {
-                        openWindow(id: "equalizer-window")
-                    } label: {
-                        Image(systemName: "slider.vertical.3")
-                            .font(.system(size: 16))
-                            .foregroundStyle(eqCoordinator.isEnabled
-                                             ? Color.accentColor
-                                             : .secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help(L("menu_equalizer"))
-                    .accessibilityIdentifier("equalizer-button")
-
-                    // Mini Player — opens the Mini Player window.
-                    Button {
-                        openWindow(id: "mini-player")
-                    } label: {
-                        Image(systemName: "rectangle.compress.vertical")
-                            .font(.system(size: 16))
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .help(L("menu_mini_player"))
-                    .accessibilityIdentifier("mini-player-button")
-                }
-                .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-
-            // More — expands or collapses the row.
-            Button {
-                utilityRowCollapseTask?.cancel()
-                withAnimation(.easeOut(duration: 0.2)) {
-                    isUtilityRowExpanded.toggle()
-                }
-                if isUtilityRowExpanded && !isUtilityRowHovered {
-                    scheduleUtilityRowCollapse()
-                }
-            } label: {
-                Image(systemName: isUtilityRowExpanded
-                      ? "ellipsis.circle.fill"
-                      : "ellipsis.circle")
-                    .font(.system(size: 16))
-                    .foregroundStyle(.secondary)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("more-button")
-        }
-        .frame(maxWidth: .infinity, alignment: .trailing)
-        .onHover { hovering in
-            isUtilityRowHovered = hovering
-            if hovering {
-                utilityRowCollapseTask?.cancel()
-            } else if isUtilityRowExpanded {
-                scheduleUtilityRowCollapse()
-            }
-        }
-        .onDisappear { utilityRowCollapseTask?.cancel() }
     }
 
     // MARK: - Album Art
@@ -481,20 +377,6 @@ struct PlayerView: View {
 
     // MARK: - Helpers
 
-    /// Starts the pointer-away countdown; collapses the row when it ends.
-    /// Does nothing when the delay is set to "Never" (above 10 s).
-    private func scheduleUtilityRowCollapse() {
-        utilityRowCollapseTask?.cancel()
-        guard utilityRowCollapseDelay <= 10 else { return }
-        utilityRowCollapseTask = Task {
-            try? await Task.sleep(for: .seconds(utilityRowCollapseDelay))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.2)) {
-                isUtilityRowExpanded = false
-            }
-        }
-    }
-
     /// SF Symbol name for the current repeat mode.
     private var repeatIcon: String {
         switch playbackController.repeatMode {
@@ -532,5 +414,142 @@ struct PlayerView: View {
         let m = Int(seconds) / 60
         let s = Int(seconds) % 60
         return String(format: "%d:%02d", m, s)
+    }
+}
+
+// MARK: - Utility Row
+
+/// First row of the player column: a "more" button at the trailing edge
+/// that expands the row leftwards to the lyrics toggle, the Equalizer
+/// button, and the Mini Player button, and collapses it again.
+///
+/// Holds its own expand, hover, and countdown state so that toggling the
+/// row re-renders this view alone; `PlayerView` and the album art below it
+/// are not re-evaluated.
+private struct UtilityRowView: View {
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
+    @EnvironmentObject private var eqCoordinator: EQCoordinator
+    @Environment(LyricsStore.self) private var lyricsStore
+    @Environment(\.openWindow) private var openWindow
+
+    /// `true` while the row shows the lyrics, Equalizer, and Mini Player
+    /// buttons; toggled by the "more" button.
+    @State private var isExpanded = false
+
+    /// Seconds the pointer must stay off the expanded row before it
+    /// collapses on its own; above 10 means never. Set in Settings.
+    @AppStorage("hp.utilityRowCollapseDelay") private var collapseDelay: Double = 3.0
+
+    /// `true` while the pointer is over the row; no countdown runs while it is.
+    @State private var isHovered = false
+
+    /// Countdown that collapses the row; cancelled whenever the pointer
+    /// returns to the row or the row is collapsed by hand.
+    @State private var collapseTask: Task<Void, Never>? = nil
+
+    private func L(_ key: String) -> String {
+        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if isExpanded {
+                Group {
+                    // Lyrics toggle — disabled when no track is loaded. The
+                    // panel handles the no-lyrics empty state with a Recheck
+                    // button so users can drop in a sidecar .lrc and refresh
+                    // without re-loading the track.
+                    Button {
+                        lyricsStore.toggleLyrics()
+                    } label: {
+                        Image(systemName: lyricsStore.showLyrics
+                              ? "text.bubble.fill"
+                              : "text.bubble")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("lyrics_toggle"))
+                    .accessibilityIdentifier("lyrics-toggle")
+                    .disabled(playbackController.currentTrack == nil)
+
+                    // Equalizer — opens the EQ window.
+                    // Icon tint reflects EQ enabled state so users see at a
+                    // glance whether the EQ chain is active.
+                    // Mirrors lyrics-toggle plain-button + .help() pattern.
+                    Button {
+                        openWindow(id: "equalizer-window")
+                    } label: {
+                        Image(systemName: "slider.vertical.3")
+                            .font(.system(size: 16))
+                            .foregroundStyle(eqCoordinator.isEnabled
+                                             ? Color.accentColor
+                                             : .secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("menu_equalizer"))
+                    .accessibilityIdentifier("equalizer-button")
+
+                    // Mini Player — opens the Mini Player window.
+                    Button {
+                        openWindow(id: "mini-player")
+                    } label: {
+                        Image(systemName: "rectangle.compress.vertical")
+                            .font(.system(size: 16))
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("menu_mini_player"))
+                    .accessibilityIdentifier("mini-player-button")
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+
+            // More — expands or collapses the row.
+            Button {
+                collapseTask?.cancel()
+                withAnimation(.easeOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+                if isExpanded && !isHovered {
+                    scheduleCollapse()
+                }
+            } label: {
+                Image(systemName: isExpanded
+                      ? "ellipsis.circle.fill"
+                      : "ellipsis.circle")
+                    .font(.system(size: 16))
+                    .foregroundStyle(.secondary)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("more-button")
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .onHover { hovering in
+            isHovered = hovering
+            if hovering {
+                collapseTask?.cancel()
+            } else if isExpanded {
+                scheduleCollapse()
+            }
+        }
+        .onDisappear { collapseTask?.cancel() }
+    }
+
+    /// Starts the pointer-away countdown; collapses the row when it ends.
+    /// Does nothing when the delay is set to "Never" (above 10 s).
+    private func scheduleCollapse() {
+        collapseTask?.cancel()
+        guard collapseDelay <= 10 else { return }
+        collapseTask = Task {
+            try? await Task.sleep(for: .seconds(collapseDelay))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) {
+                isExpanded = false
+            }
+        }
     }
 }
