@@ -527,7 +527,10 @@ private struct UtilityRowView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("more-button")
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        // Fixed height: the four 16 pt symbols differ in glyph height
+        // (18-22 pt), so without it the row grows on expand and pushes
+        // the album art down.
+        .frame(maxWidth: .infinity, minHeight: 22, maxHeight: 22, alignment: .trailing)
         .onHover { hovering in
             isHovered = hovering
             if hovering {
