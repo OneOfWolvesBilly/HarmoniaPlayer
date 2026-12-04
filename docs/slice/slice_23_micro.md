@@ -29,8 +29,8 @@ window itself is untouched.
 
 | Sub-slice | Content | Tier | Status |
 |---|---|---|---|
-| 23-A | Utility controls in an expandable row above the album art | Free | ⬜ |
-| 23-B | Auto-collapse after a pointer-away delay, adjustable in Settings | Free | ⬜ |
+| 23-A | Utility controls in an expandable row above the album art | Free | ✅ |
+| 23-B | Auto-collapse after a pointer-away delay, adjustable in Settings | Free | ✅ |
 
 ### Goals
 
@@ -175,7 +175,7 @@ ships).
 
 ---
 
-## Slice 23-A: Expandable utility row above the album art ⬜
+## Slice 23-A: Expandable utility row above the album art ✅
 
 ### Goal
 
@@ -406,9 +406,51 @@ window. No unit test is added or changed.
   App Store build and the Xcode build share the bundle ID and
   `playlists.json`).
 
+Execution amendments (recorded at close-out):
+
+- Red set: `testMoreButton_ExpandsUtilityRowAboveAlbumArt` failed on the
+  pre-slice build (no `more-button`); green in commit 6552086 together
+  with 23-B.
+- The row is not a `utilityRowView` computed property of `PlayerView`
+  but a `private struct UtilityRowView: View` at the end of
+  `PlayerView.swift`, placed as `UtilityRowView()` first in the column.
+  Its state is `isExpanded`, `isHovered`, `collapseTask`,
+  `collapseDelay`, and its helper is `scheduleCollapse()`. Reason, found
+  in manual acceptance: with the state on `PlayerView`, toggling the row
+  re-evaluated the whole `body`, and `albumArtView` re-decoded its
+  `NSImage(data:)` inside the toggle's animation, so the art went black
+  for a frame (commit ab64647). AC1's `grep -c "utilityRowView"` = 2 is
+  replaced by `grep -c "UtilityRowView"` = 2 (declaration and use).
+- C2 corrected: a common 16 pt font does not give a common height. The
+  four symbols measure 18 (`ellipsis.circle`), 19 (`text.bubble`), 16
+  (`slider.vertical.3`) and 22 pt (`rectangle.compress.vertical`) tall at
+  16 pt, so the row grew 4 pt on expand and pushed the art down. The
+  row's `HStack` carries `.frame(maxWidth: .infinity, minHeight: 22,
+  maxHeight: 22, alignment: .trailing)` (commit cdbe43b).
+- C5 addition: the "more" button's symbol swap uses
+  `.contentTransition(.symbolEffect(.replace))`; the default cross-fade
+  showed as a flash on every click (commit 4e80b8a).
+- AC3–AC6 observed by Chen on `main` at cdbe43b: the three buttons slide
+  in and out in the specified order, the art does not move and nothing is
+  drawn over it, all three buttons act, the row is collapsed on reopen.
+- AC7 on a clean build: `PlayerView.swift` 0 warnings.
+- AC9 full-read audit found pre-existing drifts outside this slice's
+  frozen scope, left for a documentation pass: the `user_guide.md`
+  main-window diagram shows artwork beside the title, an "Album Name"
+  line, and modes/volume on the transport row, and lacks the "…" button;
+  `user_guide.md` names a "System (follow macOS)" language entry that
+  `languageOptions` does not have; the Mini Player settings labels and
+  the encoding list in `user_guide.md` differ from the strings;
+  `HarmoniaPlayerCommands.swift:109` says ⌘M for ⇧⌘M;
+  `api_reference.md`'s `hp.marqueeSpeed` / `hp.marqueePause` rows omit
+  `MiniPlayerView.MarqueeSettingsPopover`; the `EQCoordinator.swift`
+  header omits `PlayerView`'s `@EnvironmentObject`;
+  `HarmoniaPlayerApp.swift:116` still says "PlayerView's EQ toolbar
+  button".
+
 ---
 
-## Slice 23-B: Auto-collapse after a pointer-away delay ⬜
+## Slice 23-B: Auto-collapse after a pointer-away delay ✅
 
 ### Goal
 
@@ -656,3 +698,27 @@ and the countdown live in the view.
 - The 720 × 680 Settings default was measured in Slice 22 with four
   sections; the new section adds roughly 80 pt. C12 / AC6 decide whether
   the height must rise.
+
+Execution amendments (recorded at close-out):
+
+- Red set: `testUtilityRow_CollapsesAfterPointerLeaves` failed on the
+  23-A-only build (the row stayed expanded); green in commit 6552086.
+  `hover()` on `add-files-button` delivered the exit event on the first
+  run, so the second-`hover()` fallback was not needed.
+- The three properties and the helper live on `UtilityRowView` (see the
+  23-A amendment) as `collapseDelay`, `isHovered`, `collapseTask` and
+  `scheduleCollapse()`; AC1's `grep -c "scheduleUtilityRowCollapse"` = 3
+  is replaced by `grep -c "scheduleCollapse"` = 3 (declaration, "more"
+  action, `onHover`).
+- AC3–AC7 observed by Chen on `main` at cdbe43b: the countdown runs only
+  while the pointer is off the row; "Never" keeps the row open; the
+  slider value survives a relaunch; the Mini Player button opens the Mini
+  Player with no crash.
+- AC6 observed in en, zh-Hant, ja: 720 × 680 holds all five sections with
+  no scroll bar; C12 needs no height change.
+- AC8 on a clean build: unit 563 passed / 5 skipped / 0 failed; UITests
+  11 passed.
+- AC9: `PlayerView.swift` 0 and `SettingsView.swift` 0 warnings on the
+  clean build; app target 32 (`PlaylistView.swift` 16,
+  `HarmoniaPlayerApp.swift` 14, `AppDelegate.swift` 2), unchanged from
+  the Slice 22-A measurement.

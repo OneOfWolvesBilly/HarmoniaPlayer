@@ -230,6 +230,13 @@ zero warnings, and the app-target rows (`PlaylistView.swift` 16,
 `HarmoniaPlayerApp.swift` 14, `AppDelegate.swift` 2) are unchanged. The
 tables below stand as recorded.
 
+**Slice 23 re-measurement.** The utility-row change rewrote the player
+panel's column in `PlayerView.swift` and added one section to
+`SettingsView.swift`, both files with no row. Re-measured on a clean
+build with the same counting method: both keep zero warnings, and the
+app-target rows (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+`AppDelegate.swift` 2) are unchanged. The tables below stand as recorded.
+
 **App target — 32**
 
 | File | Warnings | Dominant kind |
