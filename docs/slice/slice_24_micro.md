@@ -35,7 +35,7 @@ animations, and accessibility identifiers are unchanged; nothing outside
 
 | Sub-slice | Content | Tier | Status |
 |---|---|---|---|
-| 24-A | Player panel as one view per row; artwork decoded once per track | Free | ⬜ |
+| 24-A | Player panel as one view per row; artwork decoded once per track | Free | ✅ |
 
 ### Goals
 
@@ -148,7 +148,7 @@ v1.0.1 ships).
 
 ---
 
-## Slice 24-A: Player panel as one view per row; artwork decoded once per track ⬜
+## Slice 24-A: Player panel as one view per row; artwork decoded once per track ✅
 
 ### Goal
 
@@ -441,3 +441,61 @@ and the existing UITests guard the identifiers (AC3); no UITest is added.
 - Manual recipe: only one HarmoniaPlayer instance may run at a time (the
   App Store build and an Xcode build share the bundle ID and
   `playlists.json`).
+
+Execution amendments (recorded at close-out):
+
+- Red set: the five `ArtworkImageCacheTests` failed to compile on the
+  red build ("cannot find type 'ArtworkImageCache'"); green in commit
+  48748fa. The red file's synchronous `setUp` / `tearDown` drew two
+  main-actor warnings; they take the `async throws` form that
+  `AlertCenterTests` uses, with 0 warnings.
+- AC1 on 48748fa: `NSImage(data:` 0; each of the seven row structs once;
+  `ArtworkImageCache()` once; each of the 16 identifiers once.
+- AC3 on 48748fa: unit 568 passed / 5 skipped / 0 failed; UITests 11
+  passed.
+- AC4 measured on a Release probe build of the green tree (probe lines
+  removed before the code commit):
+  - a. 33 s of playback: `SeekBarView` 126; every other counted view 0;
+    decodes 0.
+  - b. volume drag and release, then 3 s: `VolumeSliderView` 2;
+    `AlbumArtView`, `TrackLabelsView`, `TransportControlsView`,
+    `ModeControlsView`, `StatusLabelView` 0; decodes 0. The row's `body`
+    runs on the label's opacity change only: the slider and the label
+    read `volume` inside the row's `GeometryReader` closure, so a value
+    change re-runs that closure, not the `body`.
+  - c. corner resize and divider drag: `AlbumArtView` body 0, decodes 0;
+    `GeometryReader` line 114.
+  - d. next track: decodes 1; `AlbumArtView` 1, `TrackLabelsView` 1.
+    A second track was added to the playlist within the same segment,
+    which accounts for the transport, mode, status, and playlist runs
+    counted there.
+  - e. pause, then play: `TransportControlsView` 2, `StatusLabelView` 2;
+    `AlbumArtView`, `TrackLabelsView`, `VolumeSliderView` 0.
+    `ContentView` also runs, because it reads `playbackState`; that read
+    predates this slice.
+  - f. `EQView` and `SettingsView` each ran only when its window opened,
+    with no runs in the following 5 s.
+- AC5 and AC6 observed by Chen on `main` at 48748fa with a Release
+  build: no dark frame in any of the five cases, the next track's art
+  appears at once, and every checklist item behaves as on 58d76ab.
+- AC7 on a clean build: `PlayerView.swift` 0, `ArtworkImageCache.swift`
+  0, `ArtworkImageCacheTests.swift` 0; app target 32
+  (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+  `AppDelegate.swift` 2), unchanged.
+- Docs at green, beyond the two in Files: the AC9 read found three
+  places that the split itself made wrong, corrected in 48748fa —
+  `api_reference.md` (the empty-playlist checks now sit in `PlayerView`'s
+  transport, mode, and status rows), `development_guide.md` §9.3 (the
+  "Correct" example shows `PlayerView`'s two real environment
+  declarations), and `module_boundary.md` §6.1 and §9 (the examples use
+  the real `TransportControlsView` and `PlaybackController` instead of
+  `appState`).
+- AC9 also found drifts that this slice did not cause, left for a
+  separate documentation pass: `api_reference.md`'s `eqCoordinator` row,
+  §5.8, and the `hp.utilityRowCollapseDelay` persistence row name
+  `PlayerView` for what `UtilityRowView` holds; "PlayerView's EQ toolbar
+  button" in `implementation_guide_swift.md` and the
+  `HarmoniaPlayerApp.swift` injection comment (the button sits in the
+  utility row); the `PlayerView.swift` header names
+  `String(localized:bundle:)` while the code calls
+  `NSLocalizedString(_:bundle:comment:)`.
