@@ -183,6 +183,7 @@ HarmoniaPlayer/
 │       │   │   │   ├── StoreKitIAPManager.swift              # StoreKit 2 implementation
 │       │   │   │   └── TagReaderService.swift                # App-layer protocol (async)
 │       │   │   └── Views/
+│       │   │       ├── ArtworkImageCache.swift               # Decode-once album art for PlayerView
 │       │   │       ├── ContentView.swift                     # Root view
 │       │   │       ├── EQView.swift                          # EQ window content
 │       │   │       ├── EQWindow.swift                        # EQ window wrapper
@@ -706,8 +707,8 @@ The Xcode project is not an SPM package, so `swift test` does not apply.
 ```swift
 // ✓ Correct
 struct PlayerView: View {
-    @EnvironmentObject private var appState: AppState
     @Environment(PlaybackController.self) private var playbackController
+    @Environment(LyricsStore.self) private var lyricsStore
 }
 
 // ✗ Incorrect — boundary violation

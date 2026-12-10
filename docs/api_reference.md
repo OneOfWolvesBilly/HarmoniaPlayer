@@ -1223,7 +1223,7 @@ Test double: `FakePlaylistContext` (`HarmoniaPlayerTests/FakeInfrastructure/`), 
 
 **Location:** `Shared/Models/PlaylistCollection.swift` (state, statics, init, playlist operations, tabs, undo / redo, File Info request, persistence, metadata refresh) and `Shared/Models/PlaylistCollection+M3U8.swift` (M3U8 import / export)
 
-**Purpose:** `@MainActor @Observable` store owning the playlist surface — the fifth and last feature store extracted from AppState under the AppState decomposition program. Owns the playlists, the active playlist index, the table selection, the blocking-operation flag, the `UndoManager`, the `TagReaderService`, the `FileDropService`, the `PlaylistStore`, and the playlist persistence keys. Lives in `Shared/Models/` for the same reason `AlertCenter` does. Views whose body reads playlist state (`PlaylistView`, `MiniPlayerView`'s picker and track list, `PlayerView`'s empty-playlist checks, `FileInfoView`'s track lookup) observe it via `@Environment(PlaylistCollection.self)`, injected on the main window, Mini Player, and File Info scenes by `HarmoniaPlayerApp`, with `@Bindable` providing the Table selection binding; `HarmoniaPlayerCommands` reaches it through `appState.playlistCollection`. The store holds no playback reference: it conforms to `PlaylistContext` (§5.15) for the controller's reads, and its effects on playback leave through the root-wired closures below.
+**Purpose:** `@MainActor @Observable` store owning the playlist surface — the fifth and last feature store extracted from AppState under the AppState decomposition program. Owns the playlists, the active playlist index, the table selection, the blocking-operation flag, the `UndoManager`, the `TagReaderService`, the `FileDropService`, the `PlaylistStore`, and the playlist persistence keys. Lives in `Shared/Models/` for the same reason `AlertCenter` does. Views whose body reads playlist state (`PlaylistView`, `MiniPlayerView`'s picker and track list, the empty-playlist checks in `PlayerView`'s transport, mode, and status rows, `FileInfoView`'s track lookup) observe it via `@Environment(PlaylistCollection.self)`, injected on the main window, Mini Player, and File Info scenes by `HarmoniaPlayerApp`, with `@Bindable` providing the Table selection binding; `HarmoniaPlayerCommands` reaches it through `appState.playlistCollection`. The store holds no playback reference: it conforms to `PlaylistContext` (§5.15) for the controller's reads, and its effects on playback leave through the root-wired closures below.
 
 ```swift
 @MainActor @Observable
@@ -1319,6 +1319,23 @@ final class PlaylistCollection: PlaylistContext {
 **Notifications:** the six closures are the only path from the collection to playback; AppState wires each to the matching `PlaybackController.handle…` method (see §5.14). The collection never reads playback state — `playNext(_:afterCurrent:)` takes the current track's id from its caller.
 
 **Xcode 26 beta workaround:** `nonisolated deinit {}` — same pattern as `EQCoordinator` / `AppState` (see §5.8).
+
+---
+
+### 5.17 ArtworkImageCache
+
+**Location:** `Shared/Views/ArtworkImageCache.swift`
+
+**Purpose:** Decode-once album art for the player panel's art view. `PlayerView`'s album art row owns one instance in `@State` and asks it for the image on every render, so the embedded artwork is decoded once per track instead of on every re-render or resize. `@MainActor`; lives in `Shared/Views/` as a view-support type, not a store. `import AppKit` only; does not import HarmoniaCore.
+
+```swift
+@MainActor
+final class ArtworkImageCache {
+    func image(for track: Track?) -> NSImage?
+}
+```
+
+`image(for:)` returns `nil` when `track` is `nil`, has no `artworkData`, or the data is not a decodable image. It returns the same `NSImage` instance while the track's `id` and `artworkData` are unchanged, and decodes again when either changes.
 
 ---
 

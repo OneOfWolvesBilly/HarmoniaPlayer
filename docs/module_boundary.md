@@ -777,25 +777,22 @@ architecture clean.
 ### 6.1 UI -> Stores
 
 ```swift
-struct PlayerView: View {
+// One of PlayerView's row views (PlayerView.swift)
+private struct TransportControlsView: View {
     @Environment(PlaybackController.self) private var playbackController
 
     var body: some View {
-        VStack {
-            PlaylistView()
-            TransportControlsView(
-                isPlaying: playbackController.playbackState == .playing,
-                onPlay: { Task { await playbackController.play() } },
-                onPause: { Task { await playbackController.pause() } },
-                onStop: { Task { await playbackController.stop() } }
-            )
+        Button {
+            Task { await playbackController.play() }
+        } label: {
+            Image(systemName: "play.fill")
         }
     }
 }
 ```
 
-- `PlayerView` has **no knowledge** of `PlaybackService` or `DecoderPort`.
-- It only talks to `PlaybackController` (and to `PlaylistCollection` for the empty-playlist checks).
+- `PlayerView` and its row views have **no knowledge** of `PlaybackService` or `DecoderPort`.
+- They only talk to the stores: `PlaybackController`, `PlaylistCollection` (the empty-playlist checks), `LyricsStore` (the lyrics button and the `.lrc` drop), `EQCoordinator` (the EQ button), and `AppState` (the language bundle).
 
 ### 6.2 AppState -> CoreFactory -> Services -> Stores
 
@@ -1031,9 +1028,9 @@ struct PlayerView: View {
     let playbackService: PlaybackService
 }
 
-// ✅ After: View uses AppState
+// ✅ After: View uses the store
 struct PlayerView: View {
-    @EnvironmentObject var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
 }
 ```
 

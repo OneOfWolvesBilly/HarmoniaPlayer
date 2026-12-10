@@ -11,23 +11,28 @@
 //
 //  DESIGN NOTES
 //  ------------
+//  - Each row of the column is its own view that reads only the values it
+//    displays, so a position update re-renders the seek row alone, a volume
+//    change the volume row alone, and a track change the art, labels, and
+//    seek row.
 //  - Playback state and transport actions come from `PlaybackController`,
 //    observed via `@Environment(PlaybackController.self)` (injected by
 //    `HarmoniaPlayerApp`); the empty-playlist checks read
 //    `PlaylistCollection` via `@Environment(PlaylistCollection.self)`; the
 //    EQ button reads `EQCoordinator` via `@EnvironmentObject`. `AppState` is
 //    read only for `languageBundle`.
-//  - Album art is loaded from `currentTrack.artworkData` if available;
-//    otherwise a grey rounded-rectangle placeholder with a music note icon
-//    is shown.
+//  - Album art is decoded from `currentTrack.artworkData` once per track by
+//    `ArtworkImageCache` and kept across re-renders and resizes; otherwise a
+//    grey rounded-rectangle placeholder with a music note icon is shown.
 //  - The utility controls form the column's first row above the album
 //    art; only the more button is shown until it is clicked, and the row
 //    collapses by itself once the pointer has been off it for
 //    `hp.utilityRowCollapseDelay` seconds.
-//  - The seek slider uses a local `isSeeking` flag to freeze the displayed
-//    position while the user is dragging. On drag end (`editing == false`),
-//    `playbackController.seek(to:)` is called with the final slider value.
-//    This prevents the slider from jumping back to `currentTime` mid-drag.
+//  - The seek slider in `SeekBarView` uses a local `isSeeking` flag to
+//    freeze the displayed position while the user is dragging. On drag end
+//    (`editing == false`), `playbackController.seek(to:)` is called with the
+//    final slider value. This prevents the slider from jumping back to
+//    `currentTime` mid-drag.
 //  - Repeat icon changes to `repeat.1` when `repeatMode == .one` to match
 //    macOS Music.app convention.
 //  - Shuffle button tint changes to `accentColor` when shuffle is active,
@@ -55,44 +60,21 @@ import AppKit
 /// - Playback status label
 struct PlayerView: View {
 
-    @EnvironmentObject private var appState: AppState
     @Environment(PlaybackController.self) private var playbackController
-    @Environment(PlaylistCollection.self) private var playlistCollection
-    @EnvironmentObject private var eqCoordinator: EQCoordinator
     @Environment(LyricsStore.self) private var lyricsStore
-    @Environment(\.openWindow) private var openWindow
-
-    /// `true` while the user is dragging the seek slider.
-    /// Freezes slider position to prevent mid-drag jumps from polling updates.
-    @State private var isSeeking = false
-
-    /// The slider value captured at drag-start; updated as the user scrubs.
-    @State private var seekValue: Double = 0
-
-    /// Opacity of the volume label bubble. 1.0 while dragging, fades to 0 after release.
-    @State private var volumeLabelOpacity: Double = 0
-
-    /// Task that delays hiding the volume label after drag ends.
-    @State private var volumeLabelHideTask: Task<Void, Never>? = nil
-
-    // MARK: - Localization helper
-
-    private func L(_ key: String) -> String {
-        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
-    }
 
     var body: some View {
         VStack(spacing: 16) {
-            // Own view struct: its expand / hover / countdown state re-renders
-            // the row alone, never this body or the album art.
+            // Each row is its own view and re-renders only when the values
+            // it displays change.
             UtilityRowView()
-            albumArtView
-            metadataView
-            seekSliderView
-            transportControlsView
-            modeControlsView
-            volumeSliderView
-            statusLabelView
+            AlbumArtView()
+            TrackLabelsView()
+            SeekBarView()
+            TransportControlsView()
+            ModeControlsView()
+            VolumeSliderView()
+            StatusLabelView()
         }
         .padding(20)
         // Drag-and-drop lyrics attach: a `.lrc` file dropped anywhere on
@@ -107,17 +89,25 @@ struct PlayerView: View {
             return accepted
         }
     }
+}
 
-    // MARK: - Album Art
+// MARK: - Album Art
 
-    /// Album art loaded from `artworkData`, or a grey placeholder.
-    private var albumArtView: some View {
+/// Album art decoded once per track from `artworkData`, or a grey placeholder.
+private struct AlbumArtView: View {
+
+    @Environment(PlaybackController.self) private var playbackController
+
+    /// Keeps the decoded image across re-renders and resizes.
+    @State private var cache = ArtworkImageCache()
+
+    var body: some View {
+        let image = cache.image(for: playbackController.currentTrack)
         GeometryReader { geo in
             let size = min(geo.size.width, geo.size.height)
             Group {
-                if let data = playbackController.currentTrack?.artworkData,
-                   let nsImage = NSImage(data: data) {
-                    Image(nsImage: nsImage)
+                if let image {
+                    Image(nsImage: image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                 } else {
@@ -137,11 +127,21 @@ struct PlayerView: View {
         .aspectRatio(1, contentMode: .fit)
         .accessibilityIdentifier("album-art")
     }
+}
 
-    // MARK: - Metadata
+// MARK: - Metadata
 
-    /// Track title and artist labels.
-    private var metadataView: some View {
+/// Track title and artist labels.
+private struct TrackLabelsView: View {
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
+
+    private func L(_ key: String) -> String {
+        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
+    }
+
+    var body: some View {
         VStack(spacing: 4) {
             Text(playbackController.currentTrack?.title ?? L("no_track_playing"))
                 .font(.title3)
@@ -156,14 +156,26 @@ struct PlayerView: View {
                 .accessibilityIdentifier("now-playing-artist")
         }
     }
+}
 
-    // MARK: - Seek Slider
+// MARK: - Seek Slider
 
-    /// Progress slider showing current position over total duration.
-    ///
-    /// Dragging freezes the displayed position via `isSeeking`. On release,
-    /// seeks to the final drag position.
-    private var seekSliderView: some View {
+/// Progress slider showing current position over total duration.
+///
+/// Dragging freezes the displayed position via `isSeeking`. On release,
+/// seeks to the final drag position.
+private struct SeekBarView: View {
+
+    @Environment(PlaybackController.self) private var playbackController
+
+    /// `true` while the user is dragging the seek slider.
+    /// Freezes slider position to prevent mid-drag jumps from polling updates.
+    @State private var isSeeking = false
+
+    /// The slider value captured at drag-start; updated as the user scrubs.
+    @State private var seekValue: Double = 0
+
+    var body: some View {
         VStack(spacing: 4) {
             Slider(
                 value: Binding(
@@ -199,10 +211,28 @@ struct PlayerView: View {
         }
     }
 
-    // MARK: - Transport Controls
+    /// Formats a `TimeInterval` as `m:ss` (e.g. `3:45`).
+    private func formatTime(_ seconds: TimeInterval) -> String {
+        let m = Int(seconds) / 60
+        let s = Int(seconds) % 60
+        return String(format: "%d:%02d", m, s)
+    }
+}
 
-    /// Previous, Play/Pause, Stop, Next buttons.
-    private var transportControlsView: some View {
+// MARK: - Transport Controls
+
+/// Previous, Play/Pause, Stop, Next buttons.
+private struct TransportControlsView: View {
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
+    @Environment(PlaylistCollection.self) private var playlistCollection
+
+    private func L(_ key: String) -> String {
+        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
+    }
+
+    var body: some View {
         HStack(spacing: 24) {
             Button {
                 Task { await playbackController.playPreviousTrack() }
@@ -249,11 +279,22 @@ struct PlayerView: View {
         .buttonStyle(.plain)
         .disabled(playlistCollection.playlist.tracks.isEmpty)
     }
+}
 
-    // MARK: - Mode Controls
+// MARK: - Mode Controls
 
-    /// Repeat and Shuffle toggle buttons.
-    private var modeControlsView: some View {
+/// Repeat and Shuffle toggle buttons.
+private struct ModeControlsView: View {
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
+    @Environment(PlaylistCollection.self) private var playlistCollection
+
+    private func L(_ key: String) -> String {
+        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
+    }
+
+    var body: some View {
         HStack(spacing: 20) {
             // Repeat cycles: off → all → one → off
             Button {
@@ -283,14 +324,43 @@ struct PlayerView: View {
         .disabled(playlistCollection.playlist.tracks.isEmpty)
     }
 
-    // MARK: - Volume Slider
+    /// SF Symbol name for the current repeat mode.
+    private var repeatIcon: String {
+        switch playbackController.repeatMode {
+        case .off: return "repeat"
+        case .all: return "repeat"
+        case .one: return "repeat.1"
+        }
+    }
 
-    /// Volume control slider (0.0 – 1.0) with a floating percentage label
-    /// that appears above the thumb while dragging and fades out after release.
-    ///
-    /// Label position tracks the thumb: centered on `volume × usable slider width`.
-    /// Value is snapped to 1 decimal place (e.g. 0.732 → 0.730 = "73.0%").
-    private var volumeSliderView: some View {
+    /// Tooltip text for the repeat button.
+    private var repeatHelpText: String {
+        switch playbackController.repeatMode {
+        case .off: return L("repeat_off")
+        case .all: return L("repeat_all")
+        case .one: return L("repeat_one")
+        }
+    }
+}
+
+// MARK: - Volume Slider
+
+/// Volume control slider (0.0 – 1.0) with a floating percentage label
+/// that appears above the thumb while dragging and fades out after release.
+///
+/// Label position tracks the thumb: centered on `volume × usable slider width`.
+/// Value is snapped to 1 decimal place (e.g. 0.732 → 0.730 = "73.0%").
+private struct VolumeSliderView: View {
+
+    @Environment(PlaybackController.self) private var playbackController
+
+    /// Opacity of the volume label bubble. 1.0 while dragging, fades to 0 after release.
+    @State private var volumeLabelOpacity: Double = 0
+
+    /// Task that delays hiding the volume label after drag ends.
+    @State private var volumeLabelHideTask: Task<Void, Never>? = nil
+
+    var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "speaker.fill")
                 .font(.caption)
@@ -364,35 +434,26 @@ struct PlayerView: View {
     private var volumePercentLabel: String {
         String(format: "%.1f%%", playbackController.volume * 100)
     }
+}
 
-    // MARK: - Status Label
+// MARK: - Status Label
 
-    /// Current playback state as human-readable text.
-    private var statusLabelView: some View {
+/// Current playback state as human-readable text.
+private struct StatusLabelView: View {
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
+    @Environment(PlaylistCollection.self) private var playlistCollection
+
+    private func L(_ key: String) -> String {
+        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
+    }
+
+    var body: some View {
         Text(statusText)
             .font(.caption)
             .foregroundStyle(Color.secondary)
             .accessibilityIdentifier("playback-status-label")
-    }
-
-    // MARK: - Helpers
-
-    /// SF Symbol name for the current repeat mode.
-    private var repeatIcon: String {
-        switch playbackController.repeatMode {
-        case .off: return "repeat"
-        case .all: return "repeat"
-        case .one: return "repeat.1"
-        }
-    }
-
-    /// Tooltip text for the repeat button.
-    private var repeatHelpText: String {
-        switch playbackController.repeatMode {
-        case .off: return L("repeat_off")
-        case .all: return L("repeat_all")
-        case .one: return L("repeat_one")
-        }
     }
 
     /// Human-readable description of `playbackController.playbackState`.
@@ -407,13 +468,6 @@ struct PlayerView: View {
         case .paused:       return L("status_paused")
         case .error:        return L("status_stopped")
         }
-    }
-
-    /// Formats a `TimeInterval` as `m:ss` (e.g. `3:45`).
-    private func formatTime(_ seconds: TimeInterval) -> String {
-        let m = Int(seconds) / 60
-        let s = Int(seconds) % 60
-        return String(format: "%d:%02d", m, s)
     }
 }
 
