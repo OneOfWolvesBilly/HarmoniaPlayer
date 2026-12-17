@@ -807,7 +807,7 @@ Slice 6, the gate moved twice as scope expanded:
   own numbered slice instead.
 - **AppState decomposition refactor (pre-Pro milestone)** — the program
   that precedes the Pro tier. It carries no version label of its own:
-  releases are cut by tagging `main` (§11.20), so each completed stage
+  releases are cut by tagging `main` (§11.21), so each completed stage
   ships with whichever release is tagged after it lands. Design
   authority: `docs/slice/appstate_refactor_plan.md`.
   Opened stages: Slice 10 (token cleanup), Slice 12 (strict-concurrency
@@ -826,7 +826,9 @@ Slice 6, the gate moved twice as scope expanded:
   outside the program — see §11.16. Slice 22 (resizable Settings window),
   Slice 23 (player utility row), and Slice 24 (player panel per-row
   views) are defect-fix slices against the shipped app, outside the
-  program — see §11.17, §11.18, and §11.19.
+  program — see §11.17, §11.18, and §11.19. Slice 25 (repeat and shuffle
+  in the transport row) is a layout-adjustment slice against the shipped
+  app, outside the program — see §11.20.
 
 ### 11.2 Slice 7: UX and Data Layer (Free)
 
@@ -1029,7 +1031,7 @@ main-thread exception terminates the process and writes a crash report,
 adds a Debug-only launch-argument trigger to verify it in the real app,
 and guards the registration with a hosted unit test. The Slice 9-AA
 window-lifecycle decisions (D5) are unchanged. Ships in v1.0.1
-(see §11.20).
+(see §11.21).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1113,7 +1115,7 @@ the whole string out while the row keeps its two-line height, and the
 extra lines are painted over the next source. This slice removes the cap
 so every source row is as tall as its text, keys the rows by position so
 identical sources render as separate rows, and keeps the text selectable.
-Ships in v1.0.1 (see §11.20).
+Ships in v1.0.1 (see §11.21).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1133,7 +1135,7 @@ sections without scrolling. This slice declares the window as a plain
 Player windows, supplies the app-menu "Settings…" item and ⌘, from
 `HarmoniaPlayerCommands`, opens the window at a size that shows the whole
 form, and leaves its frame to AppKit's per-scene autosave. Ships in
-v1.0.1 (see §11.20).
+v1.0.1 (see §11.21).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1154,7 +1156,7 @@ right; the row has a fixed height, so the art never moves. The row is its
 own `UtilityRowView` struct, so toggling it re-renders the row alone. An
 expanded row collapses on its own once the pointer has been off it for a
 delay set in Settings → Now Playing (`hp.utilityRowCollapseDelay`, 3 s
-default, 1–10 s or Never). Ships in v1.0.1 (see §11.20).
+default, 1–10 s or Never). Ships in v1.0.1 (see §11.21).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1175,13 +1177,31 @@ row re-renders only when the data it reads changes, and keeps the decoded
 artwork in an `ArtworkImageCache` that decodes once per track. While
 playing only the seek row re-renders; a resize decodes nothing; a track
 change decodes once. Nothing the user sees changes apart from the flash
-being gone. Ships in v1.0.1 (see §11.20).
+being gone. Ships in v1.0.1 (see §11.21).
 
 | Slice | Content | Status |
 |---|---|---|
 | 24-A | Player panel as one view per row; artwork decoded once per track | ✅ |
 
-### 11.20 Version Targets
+### 11.20 Slice 25: Repeat and Shuffle in the Transport Row (layout adjustment)
+
+**Spec:** `docs/slice/slice_25_micro.md`
+
+Layout-adjustment slice against the shipped app, outside the AppState
+decomposition refactor program. The repeat and shuffle buttons had a row
+of their own beneath the transport buttons, which left an almost empty
+line in the player panel. This slice moves repeat to the left of previous
+and shuffle to the right of next, 24 pt apart like the other buttons, and
+removes the separate row; the album art gains its height. The icons keep
+their size, tints, tooltips, and enabled rule, and each button is its own
+view, so pressing one re-renders that button alone. Ships in v1.0.1
+(see §11.21).
+
+| Slice | Content | Status |
+|---|---|---|
+| 25-A | Repeat and shuffle join the transport row | ✅ |
+
+### 11.21 Version Targets
 
 | Version | Gate | Description |
 |---|---|---|
@@ -1204,6 +1224,7 @@ slice has not opened yet has no slice number (no reservations).
 | at open | Import speed for large batches | not opened |
 | 23 | Player panel: the utility controls (lyrics, equalizer, Mini Player, more) sit in an expandable row above the album art instead of overlaying it; the row auto-collapses after a Settings-adjustable delay | ✅ |
 | 24 | Player panel: the album art no longer flashes when the volume slider gains or loses focus or the window is resized; each row of the panel re-renders on its own data, and the artwork is decoded once per track | ✅ |
+| 25 | Player panel: repeat and shuffle sit at the two ends of the transport row instead of on a row of their own | ✅ |
 | at open | Secondary windows come back at relaunch: the Equalizer is restored when it was open at quit, and the Mini Player is kept away only by a close-on-launch workaround in `HarmoniaPlayerApp.init`; declare `.restorationBehavior(.disabled)` on the Mini Player, Equalizer, Settings, and File Info scenes and retire the workaround (`slice_window_restoration_micro_draft.md`); its own slice, position in the order decided at open | not opened |
 
 Deferred past v1.0.1: legacy tag-text encoding (ID3 text without a

@@ -23,7 +23,7 @@ rule; the transport buttons are unchanged.
 
 | Sub-slice | Content | Tier | Status |
 |---|---|---|---|
-| 25-A | Repeat and shuffle join the transport row | Free | ⬜ |
+| 25-A | Repeat and shuffle join the transport row | Free | ✅ |
 
 ### Goals
 
@@ -100,7 +100,7 @@ location when v1.0.1 ships).
 
 ---
 
-## Slice 25-A: Repeat and shuffle join the transport row ⬜
+## Slice 25-A: Repeat and shuffle join the transport row ✅
 
 ### Goal
 
@@ -274,3 +274,34 @@ unit test is added: no logic changes.
 - Manual recipe: only one HarmoniaPlayer instance may run at a time (the
   App Store build and an Xcode build share the bundle ID and
   `playlists.json`).
+
+Execution amendments (recorded at close-out):
+
+- Red set: `testTransportRow_RepeatAndShuffleFlankTransportButtons`
+  failed on its first position check (`repeat-button` right edge 1455.0,
+  `previous-button` left edge 1387.5). `continueAfterFailure` is false, so
+  the shuffle and shared-row checks did not run on the red build; all of
+  them pass on green, commit 773a3d6.
+- AC1 on 773a3d6: `ModeControlsView` 0; each of the three new structs
+  once; each of the 16 identifiers once. AC8: no match.
+- AC3: UITests 12 passed; unit tests, run separately, 568 passed /
+  5 skipped / 0 failed.
+- AC4 measured on a Release probe build of the green tree (probe lines
+  removed before the code commit):
+  - a. 10 s of playback: all six views 0.
+  - b. repeat clicked three times: `RepeatButtonView` 3; the other five 0.
+  - c. shuffle clicked twice: `ShuffleButtonView` 2; the other five 0.
+  - d. pause, then play: `TransportControlsView` 2, `StatusLabelView` 2;
+    the other four 0.
+- AC5 and AC6 checked by Chen on `main` at 773a3d6: no problem seen.
+- AC7 on a clean build: `PlayerView.swift` 0; app target 32
+  (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+  `AppDelegate.swift` 2), unchanged.
+- Docs at close-out, beyond the three in Files:
+  `appstate_refactor_plan.md` follows the Version Targets renumbering to
+  §11.21.
+- AC9 found two statements in `api_reference.md` that this slice did not
+  cause, left for a separate documentation pass: §5.12 names `PlayerView`
+  for the lyrics button that `UtilityRowView` holds, and the
+  `LyricsResolution` section says the lyrics button is always shown,
+  while it appears only when the utility row is expanded.
