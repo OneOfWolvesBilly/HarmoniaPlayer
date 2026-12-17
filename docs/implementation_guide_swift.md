@@ -424,13 +424,13 @@ Layer protocol). See `module_boundary.md` §4.5 for the full rationale.
 ## 3. AppState Implementation
 
 `AppState` is the composition root for the feature stores: it constructs
-them, wires their closures, and keeps the terminate-time save-all and the
-Mini Player playlist switch. It is `@MainActor` and one file; the playlist
+them, wires their closures, and keeps the terminate-time playlist save and
+the Mini Player playlist switch. It is `@MainActor` and one file; the playlist
 and playback surfaces live in the stores beside it:
 
 | File | Responsibility |
 |------|----------------|
-| `AppState.swift` | Composition root: stores, coordinators, closure wiring, `saveState()` save-all, `switchMiniPlayerPlaylist(to:)` |
+| `AppState.swift` | Composition root: stores, coordinators, closure wiring, terminate-time `saveState()`, `switchMiniPlayerPlaylist(to:)` |
 | `PlaylistCollection.swift` | Playlists, active index, selection, blocking flag, format statics, undo/redo, File Info request, persistence, metadata refresh |
 | `PlaylistCollection+M3U8.swift` | M3U8 import/export |
 | `PlaybackController.swift` | Transport state and controls, volume, ReplayGain, polling, error mapping, sleep/wake, persistence |
@@ -615,9 +615,10 @@ final class AppState: ObservableObject {
 
 **Wiring flow:** `IAPManager` → `SettingsStore` (derives `CoreFeatureFlags`) → `CoreFactory` → Services → `PlaylistCollection` → `PlaybackController` → `NowPlayingCoordinator`.
 
-Besides `init`, AppState has `saveState()` — the terminate-time save-all
-(`playbackController.saveVolume()`, then `playlistCollection.saveState()`)
-that `HarmoniaPlayerApp` calls on `willTerminateNotification` — and
+Besides `init`, AppState has `saveState()` — the terminate-time save of
+the playlists (`playlistCollection.saveState()`) that `HarmoniaPlayerApp`
+calls on `willTerminateNotification`; every other persisted value is
+written by its store at change time — and
 `switchMiniPlayerPlaylist(to:)`, the Mini Player's stop → switch → play
 orchestration over the two stores.
 
@@ -680,8 +681,8 @@ final class PlaybackController {
 
 `currentTrack` and `playbackState` feed the Now Playing publishers from
 their `didSet`; `currentTrack`'s `didSet` also calls the root-wired
-`onCurrentTrackChanged`. `repeatMode` and `isShuffled` persist their keys
-in `didSet`; `volume` is written by `saveVolume()` at terminate.
+`onCurrentTrackChanged`. `volume`, `repeatMode`, and `isShuffled` persist
+their keys in `didSet`.
 
 ### 3.3 Fallback Error Mapping
 

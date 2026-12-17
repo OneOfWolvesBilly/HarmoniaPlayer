@@ -463,7 +463,7 @@ Lives in `LyricsService.swift` (free function, not a method on the service) so i
 
 Composition root of the application state. `@MainActor`, `ObservableObject`. One file: `AppState.swift`.
 
-AppState constructs the five `@MainActor @Observable` feature stores and the two coordinators, wires their closures to one another, and keeps exactly four members of its own: the get-only `languageBundle` forwarder (read by the `L()` helper of the views and the Commands), the `showPaywallIfNeeded()` forwarder, the terminate-time `saveState()` save-all, and the Mini Player playlist switch `switchMiniPlayerPlaylist(to:)`, the one orchestration that spans two stores. It has no `@Published` property; `ObservableObject` is kept for the `@EnvironmentObject` and `@FocusedObject` mechanisms through which the views and the Commands still reach it.
+AppState constructs the five `@MainActor @Observable` feature stores and the two coordinators, wires their closures to one another, and keeps exactly four members of its own: the get-only `languageBundle` forwarder (read by the `L()` helper of the views and the Commands), the `showPaywallIfNeeded()` forwarder, the terminate-time `saveState()`, and the Mini Player playlist switch `switchMiniPlayerPlaylist(to:)`, the one orchestration that spans two stores. It has no `@Published` property; `ObservableObject` is kept for the `@EnvironmentObject` and `@FocusedObject` mechanisms through which the views and the Commands still reach it.
 
 Where the state lives:
 
@@ -513,7 +513,7 @@ AppState declares no `@Published` property and no store forwarder other than `la
 |--------|------|-------------|
 | `languageBundle` | `Bundle` (get-only) | Forwarder to `settingsStore.languageBundle`; read by the `L()` helper of the views still on `@EnvironmentObject` and by `HarmoniaPlayerCommands` |
 | `showPaywallIfNeeded() -> Bool` | method | Forwarder to `settingsStore.showPaywallIfNeeded()`; the Free-tier request reaches `alertCenter.presentPaywall()` through the root-wired `onPaywallRequested` closure; returns `true` if blocked |
-| `saveState()` | method | Terminate-time save-all: `playbackController.saveVolume()`, then `playlistCollection.saveState()`. Called by `HarmoniaPlayerApp` on `NSApplication.willTerminateNotification`. Settings keys, `repeatMode`, and `isShuffled` are persisted by their stores at change time; the playlists and `activePlaylistIndex` also on every playlist mutation |
+| `saveState()` | method | Terminate-time save: calls `playlistCollection.saveState()`, which writes the playlists. Called by `HarmoniaPlayerApp` on `NSApplication.willTerminateNotification`. Settings keys, `volume`, `repeatMode`, `isShuffled`, and `activePlaylistIndex` are persisted by their stores at change time; the playlists also on every playlist mutation |
 | `switchMiniPlayerPlaylist(to:) async` | method | Mini Player playlist switch: range guard, `playbackController.stop()`, `playlistCollection.activePlaylistIndex = index`, `playlistCollection.undoManager.removeAllActions()`, then `playbackController.play(trackID:)` of the playlist's first track when there is one. Choosing the current playlist restarts it |
 
 Where the former AppState surface went: the playlist properties, operations, tabs, undo / redo, M3U8, persistence, metadata refresh, format statics, and `showFileInfo(trackID:)` → `PlaylistCollection` (§5.16); the transport, navigation, ReplayGain, error mapping, sleep/wake, and `Track.displayName` → `PlaybackController` (§5.14) and `Track` (§1.1); the alert surface and `clearLastError()` → `AlertCenter` (§5.11); the settings and tier state → `SettingsStore` (§5.13).
@@ -1103,7 +1103,7 @@ final class PlaybackController {
     var currentTime: TimeInterval = 0
     var duration: TimeInterval = 0
 
-    // Persisted — hp.volume via saveVolume(); hp.repeatMode / hp.isShuffled in didSet
+    // Persisted — hp.volume / hp.repeatMode / hp.isShuffled in didSet
     var volume: Float = 1.0
     var repeatMode: RepeatMode = .off
     var isShuffled: ShuffleMode = .off
@@ -1171,14 +1171,11 @@ final class PlaybackController {
     func handlePlaylistDeleted(_ id: Playlist.ID)
     func handleTrackQueuedNext(_ id: Track.ID)
 
-    // Persistence
-    func saveVolume()                 // writes hp.volume; called by AppState.saveState()
-
     nonisolated deinit {}
 }
 ```
 
-**Transport semantics:** `play()` resumes the current track, or — when `currentTrack` is `nil` — plays the first selected track in playlist order, else the first track; when the service is stopped after natural completion of the last track with `repeatMode == .off`, it restarts from the first track. `pause()` preserves the position. `stop()` cancels polling, resets `currentTime` and `pendingSeekTime`, and clears `currentTrack` and `playingPlaylistID`. `seek(to:)` updates `currentTime` and calls `onSeekCompleted` only on success; on failure it writes `alertCenter.lastError` / `lastErrorDetail` and leaves `playbackState` unchanged. `setVolume(_:)` clamps to 0.0–1.0. `play(trackID:)` resolves the track across the context's playlists (switching `activePlaylistIndex` to the owning playlist), rejects an inaccessible track before touching `currentTrack` (raising the file-not-found alert and marking the context's track `isAccessible = false`), then loads, applies ReplayGain, plays, records `lastPlayedTrackID` and `playingPlaylistID`, and starts polling; failures map to `PlaybackError`, write the alert surface, and set `.error`.
+**Transport semantics:** `play()` resumes the current track, or — when `currentTrack` is `nil` — plays the first selected track in playlist order, else the first track; when the service is stopped after natural completion of the last track with `repeatMode == .off`, it restarts from the first track. `pause()` preserves the position. `stop()` cancels polling, resets `currentTime` and `pendingSeekTime`, and clears `currentTrack` and `playingPlaylistID`. `seek(to:)` updates `currentTime` and calls `onSeekCompleted` only on success; on failure it writes `alertCenter.lastError` / `lastErrorDetail` and leaves `playbackState` unchanged. `setVolume(_:)` clamps to 0.0–1.0 and assigns `volume`, which persists the clamped value. `play(trackID:)` resolves the track across the context's playlists (switching `activePlaylistIndex` to the owning playlist), rejects an inaccessible track before touching `currentTrack` (raising the file-not-found alert and marking the context's track `isAccessible = false`), then loads, applies ReplayGain, plays, records `lastPlayedTrackID` and `playingPlaylistID`, and starts polling; failures map to `PlaybackError`, write the alert surface, and set `.error`.
 
 **Navigation semantics:** `playNextTrack()` / `playPreviousTrack()` walk the active playlist (or the shuffle queue when shuffled); Next always wraps to the first track, Previous at the first track seeks to 0 and replays. `trackDidFinishPlaying()` (called by the polling loop) advances from `lastPlayedTrackID` within the playing playlist according to `repeatMode`, skipping inaccessible tracks and listing them in the file-not-found alert, and stops at the end when `repeatMode == .off`.
 
@@ -1186,7 +1183,7 @@ final class PlaybackController {
 
 **ReplayGain:** `applyReplayGainVolume(for:requiresActivePlayback:)` reads `settingsStore.replayGainMode` and applies the track or album gain (with cross-fallback) on top of `volume`, clamped to 1.0, through `playbackService.setVolume`. Called by `play(trackID:)` and, through the root-wired `settingsStore.onReplayGainModeChanged`, on mode changes during active playback.
 
-**Persistence:** `init` restores `hp.volume`, `hp.repeatMode`, and `hp.isShuffled` from the injected `UserDefaults` before its stored properties without defaults are initialised, so the restore assignments go through the `@Observable` init accessors and run neither `didSet` nor the closures (a missing key keeps the default; undecodable repeat data keeps `.off`). `repeatMode` and `isShuffled` persist in `didSet` on every assignment; `volume` is written only by `saveVolume()`, which `AppState.saveState()` calls at terminate.
+**Persistence:** `init` restores `hp.volume`, `hp.repeatMode`, and `hp.isShuffled` from the injected `UserDefaults` before its stored properties without defaults are initialised, so the restore assignments go through the `@Observable` init accessors and run neither `didSet` nor the closures (a missing key keeps the default; undecodable repeat data keeps `.off`). `volume`, `repeatMode`, and `isShuffled` persist in `didSet` on every assignment.
 
 **Publishers and closures:** every `currentTrack` / `playbackState` assignment feeds a private `CurrentValueSubject` exposed as an `AnyPublisher` for the unchanged `NowPlayingCoordinator.init`; `currentTrack`'s `didSet` also calls `onCurrentTrackChanged`. The controller holds no reference to `LyricsStore`, `NowPlayingCoordinator`, or `EQCoordinator`; AppState wires the closures (see §3.1).
 
@@ -1291,7 +1288,7 @@ final class PlaylistCollection: PlaylistContext {
     func showFileInfo(trackID: Track.ID)
 
     // Persistence
-    func saveState()                              // playlists → store; hp.activePlaylistIndex
+    func saveState()                              // playlists → store
     func restoreState()
     func refreshMetadataIfNeeded() async
 
@@ -1306,13 +1303,13 @@ final class PlaylistCollection: PlaylistContext {
 
 **Playlist operations:** `handleFileDrop(urls:)` validates through `FileDropService` and calls `load(urls:)`. `load(urls:)` raises the blocking flag for its duration, clears the alert store's `skippedDuplicateURLs` / `skippedUnsupportedURLs`, skips URLs already in the active playlist unless `settingsStore.allowDuplicateTracks`, rejects extensions outside `allowedFormats` into `skippedUnsupportedURLs`, reads metadata per URL under the URL's security-scoped access (a failed read appends a URL-derived `Track` and sets `alertCenter.lastError = .failedToOpenFile`), saves every `saveBatchSize` tracks, extends `insertionOrder`, calls `onTracksAppended` with the added ids when there are any, registers one undo for the batch, and saves. `clearPlaylist()` empties the active playlist, calls `onPlaylistCleared`, clears the selection and the undo stack, and saves. `removeTrack(_:)` removes the track and its `insertionOrder` entry, calls `onTrackRemoved` when a track was found, registers undo (re-insert at the original index), and saves. `removeTracks(_:)` restricts the set to tracks of the active playlist, returns without notification or undo when nothing matches, removes them, calls `onTracksRemoved`, registers one undo for the batch (tracks and `insertionOrder`), and saves. `playNext(_:afterCurrent:)` re-inserts the track right after the caller-supplied current id (at the front when `nil`), syncs `insertionOrder`, calls `onTrackQueuedNext`, and saves. `applySort` / `restoreInsertionOrder` write the sort state into the `Playlist` and save; `moveTrack(fromOffsets:toOffset:)` reorders with undo; `moveTrack(id:before:)` is the drag-to-reorder entry point (no-op while a column sort is active, when dropped onto itself, or for an unknown id).
 
-**Tabs:** `switchPlaylist(to:)` changes the active index, clears the selection and the undo stack; no-op for the same or an out-of-range index. `newPlaylist(name:)` appends (an empty name becomes the next free `"Playlist N"`), activates it, clears the undo stack, and saves. `renamePlaylist(at:name:)` saves. `deletePlaylist(at:)` calls `onPlaylistDeleted` with the playlist's id, inserts an empty `"Playlist 1"` first when deleting the last playlist, removes it, adjusts the active index (decrement when the deleted index was before it, otherwise clamp), clears the selection and the undo stack, and saves.
+**Tabs:** `switchPlaylist(to:)` changes the active index (persisted by its `didSet`), clears the selection and the undo stack; no-op for the same or an out-of-range index. `newPlaylist(name:)` appends (an empty name becomes the next free `"Playlist N"`), activates it, clears the undo stack, and saves. `renamePlaylist(at:name:)` saves. `deletePlaylist(at:)` calls `onPlaylistDeleted` with the playlist's id, inserts an empty `"Playlist 1"` first when deleting the last playlist, removes it, adjusts the active index (decrement when the deleted index was before it, otherwise clamp), clears the selection and the undo stack, and saves.
 
 **Undo / redo:** `canUndo` / `canRedo` / `undo()` / `redo()` forward to the owned `undoManager`; every undo closure targets the store and saves. Undo and redo closures call none of the notifications.
 
 **File info:** `showFileInfo(trackID:)` looks the track up in the active playlist and calls `alertCenter.presentFileInfo(_:)`; no-op when the id is not in the active playlist.
 
-**Persistence:** `saveState()` writes the playlists through `playlistStore.save` and `activePlaylistIndex` to `hp.activePlaylistIndex`; every mutation above calls it, and `AppState.saveState()` calls it at terminate. `restoreState()`, called at the end of `init`, loads the playlists from the store (migrating the legacy `hp.playlists` UserDefaults blob once and deleting the key), clamps the persisted index into range, marks tracks whose `originalPath` is empty, in the Trash, or missing as `isAccessible = false`, and starts `refreshMetadataIfNeeded()` in a background task. `refreshMetadataIfNeeded()` re-reads metadata for accessible tracks whose `metadataVersion` is below `tagReaderService.currentSchemaVersion` or whose `artworkData` is `nil`, merges the extended fields, and saves when anything changed.
+**Persistence:** `saveState()` writes the playlists through `playlistStore.save`; every mutation above calls it, and `AppState.saveState()` calls it at terminate. `activePlaylistIndex` writes `hp.activePlaylistIndex` in its `didSet` on every assignment, whether from this store, from `AppState.switchMiniPlayerPlaylist(to:)`, or from `PlaybackController.play(trackID:)` through `PlaylistContext`. `restoreState()`, called at the end of `init`, loads the playlists from the store (migrating the legacy `hp.playlists` UserDefaults blob once and deleting the key), clamps the persisted index into range (the assignment stores the clamped index again), marks tracks whose `originalPath` is empty, in the Trash, or missing as `isAccessible = false`, and starts `refreshMetadataIfNeeded()` in a background task. `refreshMetadataIfNeeded()` re-reads metadata for accessible tracks whose `metadataVersion` is below `tagReaderService.currentSchemaVersion` or whose `artworkData` is `nil`, merges the extended fields, and saves when anything changed.
 
 **M3U8:** `writeExport(to:pathStyle:)` writes the active playlist, `writeExport(playlistAt:to:pathStyle:)` the playlist at an index (no-op out of range), both through `M3U8Service`. `importPlaylist(from:)` raises the blocking flag, clears `alertCenter.skippedImportURLs`, sets `alertCenter.lastError = .failedToOpenFile` and returns when the file cannot be read, otherwise creates a new tab named after the file, appends the supported, existing files (skipping the rest into `skippedImportURLs`) with batch saves, and saves.
 
@@ -1472,9 +1469,9 @@ persisted via `UserDefaults` with `hp.` prefix keys.
 | Key | Type | Persisted by |
 |-----|------|-------------|
 | `hp.playlists` | `[Playlist]` (JSON) | **Legacy** — no longer written; `PlaylistCollection.restoreState()` reads it once to migrate into `playlists.json`, then deletes the key |
-| `hp.activePlaylistIndex` | `Int` | `PlaylistCollection.saveState()` (every playlist mutation and the terminate-time save-all) |
+| `hp.activePlaylistIndex` | `Int` | `PlaylistCollection` (didSet) |
 | `hp.allowDuplicateTracks` | `Bool` | `SettingsStore` (didSet) |
-| `hp.volume` | `Float` | `PlaybackController.saveVolume()`, called by `AppState.saveState()` at terminate |
+| `hp.volume` | `Float` | `PlaybackController` (didSet) |
 | `hp.selectedLanguage` | `String` | `SettingsStore` (didSet); also written by `HarmoniaPlayerApp.init` on first launch (`"en"`) |
 | `hp.repeatMode` | `RepeatMode` (JSON) | `PlaybackController` (didSet) |
 | `hp.isShuffled` | `Bool` | `PlaybackController` (didSet) |
@@ -1499,9 +1496,9 @@ persisted via `UserDefaults` with `hp.` prefix keys.
 
 **Settings keys (Slice 16-A).** `hp.allowDuplicateTracks`, `hp.selectedLanguage`, and `hp.replayGainMode` are owned by `SettingsStore` (see §5.13), independent of `AppState.saveState()`: restored in the store's `init`, written by each property's `didSet` at change time.
 
-**Playback keys.** `hp.volume`, `hp.repeatMode`, and `hp.isShuffled` are owned by `PlaybackController` (see §5.14): restored in the store's `init`; `hp.repeatMode` and `hp.isShuffled` are written by their properties' `didSet` at change time, while `hp.volume` is written by `saveVolume()`, which `AppState.saveState()` calls at terminate.
+**Playback keys.** `hp.volume`, `hp.repeatMode`, and `hp.isShuffled` are owned by `PlaybackController` (see §5.14): restored in the store's `init`, written by each property's `didSet` at change time.
 
-**Playlist keys.** The playlists (`playlists.json`) and `hp.activePlaylistIndex` are owned by `PlaylistCollection` (see §5.16): restored in the store's `init` through `restoreState()`, written by `saveState()` on every playlist mutation and at terminate. A tab switch alone does not write the index.
+**Playlist keys.** The playlists (`playlists.json`) and `hp.activePlaylistIndex` are owned by `PlaylistCollection` (see §5.16): restored in the store's `init` through `restoreState()`. The playlists are written by `saveState()` on every playlist mutation and at terminate; the index is written by its property's `didSet` at change time, so a tab switch alone stores it.
 
 Not persisted: `isPerformingBlockingOperation`, `showPaywall`, `paywallDismissedThisSession`, `shuffleQueue`, `currentTrack`, `playbackState`, `viewPreferences`.
 

@@ -292,15 +292,13 @@ final class AppState: ObservableObject {
 
     // MARK: - Persistence
 
-    /// Terminate-time save-all: writes the volume through
-    /// `playbackController.saveVolume()`, then the playlists and the active
-    /// playlist index through `playlistCollection.saveState()`. Settings
-    /// keys, repeat mode, and shuffle mode are persisted by their stores at
-    /// change time.
+    /// Terminate-time save: writes the playlists through
+    /// `playlistCollection.saveState()`. Settings keys, the volume, repeat
+    /// mode, shuffle mode, and the active playlist index are persisted by
+    /// their stores at change time.
     ///
     /// Called by the app entry point when `NSApplication.willTerminateNotification` fires.
     func saveState() {
-        playbackController.saveVolume()
         playlistCollection.saveState()
     }
 

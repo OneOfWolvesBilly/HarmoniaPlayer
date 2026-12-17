@@ -34,8 +34,8 @@ At a high level, the codebase is divided into the following logical modules.
    - SwiftUI views under `Shared/Views/` and platform-specific view wrappers.
 2. **Application Layer (State & Models)**
    - `AppState` (composition root: constructs the feature stores and
-     coordinators, wires their closures, keeps the terminate-time save-all
-     and the Mini Player playlist switch)
+     coordinators, wires their closures, keeps the terminate-time playlist
+     save and the Mini Player playlist switch)
    - `EQCoordinator` — `@MainActor` `ObservableObject` owning all EQ-related
      observable state. Lives in `Shared/Models/` parallel to `AppState`
      (state-bearing observable, not stateless service). Slice 9-K. See §4.3.
@@ -650,9 +650,8 @@ unchanged `NowPlayingCoordinator.init`, whose seven action closures
 capture the controller.
 
 **(d) Persistence, facade, and injection.** The store restores
-`hp.volume`, `hp.repeatMode`, and `hp.isShuffled` in its `init`; repeat
-and shuffle are written by `didSet` at change time, the volume by
-`saveVolume()` from AppState's terminate-time `saveState()`. AppState
+`hp.volume`, `hp.repeatMode`, and `hp.isShuffled` in its `init`; all
+three are written by `didSet` at change time. AppState
 keeps no forwarder for the playback surface. `PlayerView`,
 `MiniPlayerView`, `ContentView`, `LyricsPanel`, and `PlaylistView` declare
 `@Environment(PlaybackController.self)`; `HarmoniaPlayerApp` injects the
@@ -698,12 +697,12 @@ so the collection never reads playback state.
 
 **(c) Persistence ownership.** The collection restores the playlists
 (from the `PlaylistStore`, migrating the legacy `hp.playlists` blob once)
-and `hp.activePlaylistIndex` in its `init`, and writes both in
-`saveState()` on every playlist mutation; AppState's terminate-time
-`saveState()` is a save-all that calls `playbackController.saveVolume()`
-and `playlistCollection.saveState()`. The volume is therefore written
-only at terminate (plan §6.1; the change-time write is BL-17A-01's
-item).
+and `hp.activePlaylistIndex` in its `init`. It writes the playlists in
+`saveState()` on every playlist mutation and the index in its `didSet`
+at change time, so an index assigned from outside the store (the Mini
+Player playlist switch, the controller through `PlaylistContext`) is
+stored as well. AppState's terminate-time `saveState()` calls only
+`playlistCollection.saveState()`.
 
 **(d) Facade and injection.** AppState keeps no forwarder for the playlist
 surface. `PlaylistView` declares `@Environment(PlaylistCollection.self)`
@@ -718,8 +717,9 @@ and `@Environment(AlertCenter.self)`, and no longer reads AppState;
 collection on the main window, Mini Player, and File Info scenes (§4.8(c)
 injection rules apply unchanged); `HarmoniaPlayerCommands` uses the
 `appState.playlistCollection.…` path. `AppState` keeps two stragglers —
-the save-all and `switchMiniPlayerPlaylist(to:)`, the one orchestration
-that spans both stores — besides construction and wiring.
+the terminate-time playlist save and `switchMiniPlayerPlaylist(to:)`,
+the one orchestration that spans both stores — besides construction and
+wiring.
 
 ---
 
@@ -839,7 +839,7 @@ final class PlaybackController {
 ```
 
 **Note:** the application state is split across these files:
-- `AppState.swift` — composition root: stores, coordinators, closure wiring, terminate-time save-all, Mini Player playlist switch
+- `AppState.swift` — composition root: stores, coordinators, closure wiring, terminate-time playlist save, Mini Player playlist switch
 - `PlaylistCollection.swift` — playlists, tabs, undo/redo, File Info request, persistence, metadata refresh
 - `PlaylistCollection+M3U8.swift` — M3U8 import/export
 - `PlaybackController.swift` — transport state and controls, track selection, polling, ReplayGain, error mapping, sleep/wake, persistence

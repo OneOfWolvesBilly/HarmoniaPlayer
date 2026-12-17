@@ -174,8 +174,8 @@ playback was paused or stopped before sleep, it stays that way after wake.
 ## Playlists
 
 HarmoniaPlayer supports **multiple playlists** shown as tabs at the top
-of the window. All playlists are saved automatically on quit and restored
-on next launch.
+of the window. All playlists are saved automatically as you change them
+and restored on next launch.
 
 ### Create, rename, delete
 
@@ -458,11 +458,11 @@ unidentified developer"*:
 
 ### Playlists didn't restore
 
-Playlists and settings are saved when you quit (⌘Q) or when macOS shuts
-down normally. If the app was force-quit or crashed, some recent changes
-may not have been saved. The data is stored via macOS bookmarks so it
-survives relaunch even if the files move — as long as macOS can still
-resolve the bookmark.
+Playlists, the volume, the selected playlist tab, and settings are saved
+as you change them, so they are kept even if the app was force-quit or
+crashed. Tracks are stored via macOS bookmarks, so a playlist survives
+relaunch even if the files move — as long as macOS can still resolve the
+bookmark.
 
 ### The app quit unexpectedly
 
@@ -470,9 +470,9 @@ If an internal error occurs, HarmoniaPlayer quits immediately instead of
 continuing in a broken state (one with no windows, unresponsive menus, or
 a ⌘Q that does nothing). macOS shows an "unexpectedly quit" dialog and
 writes a crash report, which you can find in **Console → Crash Reports**
-or in `~/Library/Logs/DiagnosticReports`. Your playlists, repeat and
-shuffle modes, and settings are saved as you change them; only the volume
-and the selected playlist tab may revert to their last saved values.
+or in `~/Library/Logs/DiagnosticReports`. Your playlists, the volume, the
+selected playlist tab, repeat and shuffle modes, and settings are saved
+as you change them, so they are restored at the next launch.
 Relaunch the app and, if it happens again, please
 [report a bug](#report-a-bug) with the crash report attached.
 

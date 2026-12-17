@@ -33,9 +33,8 @@ private enum PersistenceKey {
 /// closures wired by the composition root; the store holds no reference to
 /// the lyrics store or the Now Playing coordinator.
 ///
-/// **Persistence.** `repeatMode` and `isShuffled` write their keys on
-/// change. `volume` is written only by `saveVolume()`, which the
-/// composition root calls at terminate. `init` restores all three keys
+/// **Persistence.** `volume`, `repeatMode`, and `isShuffled` write their
+/// keys on change. `init` restores all three keys
 /// before its stored properties without defaults are initialised, so the
 /// restore assignments go through the `@Observable` init accessors and run
 /// neither `didSet` nor the closures.
@@ -88,9 +87,10 @@ final class PlaybackController {
 
     /// Current output volume in the range 0.0 (silent) to 1.0 (full).
     ///
-    /// Default: `1.0`. Updated by `setVolume(_:)`; written to
-    /// `UserDefaults` by `saveVolume()`.
-    var volume: Float = 1.0
+    /// Default: `1.0`. Updated by `setVolume(_:)`; persisted on change.
+    var volume: Float = 1.0 {
+        didSet { userDefaults.set(volume, forKey: PersistenceKey.volume) }
+    }
 
     /// Current repeat mode.
     ///
@@ -635,15 +635,6 @@ final class PlaybackController {
         if shouldResume {
             await play()
         }
-    }
-
-    // MARK: - Persistence
-
-    /// Writes `hp.volume`. Called by the composition root when
-    /// `NSApplication.willTerminateNotification` fires; `repeatMode` and
-    /// `isShuffled` are already persisted at change time.
-    func saveVolume() {
-        userDefaults.set(volume, forKey: PersistenceKey.volume)
     }
 
     // WORKAROUND: Xcode 26 beta — swift::TaskLocal::StopLookupScope crash on deinit.

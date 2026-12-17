@@ -24,10 +24,11 @@ private enum PersistenceKey {
 /// reference: mutations that affect playback are reported through the
 /// root-wired closures, and the playback controller reacts to them.
 ///
-/// **Persistence.** Playlists are written to the `PlaylistStore` and the
-/// active index to `UserDefaults` by `saveState()`, which every playlist
-/// mutation calls; `init` restores both and marks tracks whose file is
-/// gone as inaccessible, then starts the background metadata refresh.
+/// **Persistence.** Playlists are written to the `PlaylistStore` by
+/// `saveState()`, which every playlist mutation calls; the active index
+/// writes its `UserDefaults` key on change. `init` restores both and
+/// marks tracks whose file is gone as inaccessible, then starts the
+/// background metadata refresh.
 @MainActor @Observable
 final class PlaylistCollection: PlaylistContext {
 
@@ -43,8 +44,12 @@ final class PlaylistCollection: PlaylistContext {
     ///
     /// Setting this directly switches the playlist context without
     /// interrupting playback. Transport controls (Next / Previous) always
-    /// operate on `playlists[activePlaylistIndex]`.
-    var activePlaylistIndex: Int = 0
+    /// operate on `playlists[activePlaylistIndex]`. Persisted on change.
+    var activePlaylistIndex: Int = 0 {
+        didSet {
+            userDefaults.set(activePlaylistIndex, forKey: PersistenceKey.activePlaylistIndex)
+        }
+    }
 
     /// The currently active playlist — `playlists[activePlaylistIndex]`.
     ///
@@ -655,14 +660,12 @@ final class PlaylistCollection: PlaylistContext {
 
     // MARK: - Persistence
 
-    /// Saves the playlists to the playlist store and `activePlaylistIndex`
-    /// to UserDefaults.
+    /// Saves the playlists to the playlist store.
     ///
     /// Called by every playlist mutation and by the composition root's
-    /// terminate-time save-all.
+    /// terminate-time save. The active index is persisted on change.
     func saveState() {
         try? playlistStore.save(playlists)
-        userDefaults.set(activePlaylistIndex, forKey: PersistenceKey.activePlaylistIndex)
     }
 
     /// Restores previously saved playlist state.

@@ -11,9 +11,10 @@ import XCTest
 /// Verifies that `PlaylistCollection` persists and restores the playlists
 /// through the `PlaylistStore` and the active index through `UserDefaults`.
 ///
-/// Two persistence strategies are tested:
+/// Three persistence paths are tested:
 /// - Immediate save: playlist mutations call `saveState()` automatically.
 /// - Explicit save / restore and the restore performed by `init`.
+/// - The active index is written when it changes.
 @MainActor
 final class PlaylistCollectionPersistenceTests: XCTestCase {
 
@@ -287,12 +288,26 @@ final class PlaylistCollectionPersistenceTests: XCTestCase {
                        "a restored track whose file is missing must be marked inaccessible")
     }
 
-    func testSaveState_WritesActivePlaylistIndex() {
+    // MARK: - Active index (written on change)
+
+    func testActivePlaylistIndex_PersistsOnChange() {
         let f = makeSUT()
-        f.sut.newPlaylist(name: "Rock")
+        f.sut.newPlaylist(name: "Rock")   // stored index is now 1
 
-        f.sut.saveState()
+        f.sut.activePlaylistIndex = 0
 
-        XCTAssertEqual(f.defaults.integer(forKey: "hp.activePlaylistIndex"), 1)
+        XCTAssertEqual(f.defaults.integer(forKey: "hp.activePlaylistIndex"), 0,
+                       "the active index must be written to UserDefaults on change")
+    }
+
+    func testSwitchPlaylist_SurvivesRelaunch() {
+        let f = makeSUT()
+        f.sut.newPlaylist(name: "Rock")   // stored index is now 1
+        f.sut.switchPlaylist(to: 0)
+
+        let restored = makeRestored(f)
+
+        XCTAssertEqual(restored.activePlaylistIndex, 0,
+                       "a tab switch alone must survive a relaunch")
     }
 }

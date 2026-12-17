@@ -8,9 +8,9 @@
 import XCTest
 @testable import Harmonia_Player
 
-/// Tests for the `PlaybackController` persistence keys: `hp.volume`
-/// (written by `saveVolume()`), `hp.repeatMode` and `hp.isShuffled`
-/// (written on change), and their restore at init.
+/// Tests for the `PlaybackController` persistence keys: `hp.volume`,
+/// `hp.repeatMode`, and `hp.isShuffled` (each written on change), and
+/// their restore at init.
 @MainActor
 final class PlaybackControllerPersistenceTests: XCTestCase {
 
@@ -69,26 +69,23 @@ final class PlaybackControllerPersistenceTests: XCTestCase {
         XCTAssertTrue(sut.isShuffled)
     }
 
-    // MARK: - Volume (written by saveVolume)
+    // MARK: - Volume (written on change)
 
-    func testVolume_NotPersistedBeforeSaveVolume() async {
+    func testVolume_PersistsOnChange() async throws {
         let defaults = makeDefaults()
         let sut = makeSUT(defaults: defaults)
 
         await sut.setVolume(0.3)
-        XCTAssertNil(defaults.object(forKey: "hp.volume"),
-                     "volume must not be written to UserDefaults on change")
 
-        sut.saveVolume()
-        XCTAssertEqual(defaults.float(forKey: "hp.volume"), 0.3, accuracy: 0.001,
-                       "saveVolume() must write hp.volume")
+        let stored = try XCTUnwrap(defaults.object(forKey: "hp.volume") as? Float,
+                                   "volume must be written to UserDefaults on change")
+        XCTAssertEqual(stored, 0.3, accuracy: 0.001)
     }
 
-    func testVolume_SurvivesRelaunch_AfterSaveVolume() async {
+    func testVolume_SurvivesRelaunch() async {
         let defaults = makeDefaults()
         let sut = makeSUT(defaults: defaults)
         await sut.setVolume(0.7)
-        sut.saveVolume()
 
         let restored = makeSUT(defaults: defaults)
 
