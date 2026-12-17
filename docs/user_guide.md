@@ -70,7 +70,7 @@ To build from source instead, see
 ### Interface overview
 
 - **Playlist tabs (top):** switch between playlists; click `+` to create a new one
-- **Now Playing area:** a more button (…) above the artwork that expands to lyrics, Equalizer, and Mini Player buttons and folds back up a few seconds after the pointer leaves it (adjustable in Settings → Now Playing); album artwork, track info, progress bar, transport controls, shuffle/repeat, volume
+- **Now Playing area:** a more button (…) above the artwork that expands to lyrics, Equalizer, and Mini Player buttons and folds back up a few seconds after the pointer leaves it (adjustable in Settings → Now Playing); album artwork, track info, progress bar, transport controls with repeat on the left and shuffle on the right, volume
 - **Playlist table (bottom):** your tracks with customisable columns; drag rows to reorder, click column headers to sort
 
 ---
@@ -137,7 +137,8 @@ When a track ends, behaviour depends on the current repeat mode.
   - **Repeat One:** replay the current track indefinitely
 - **Shuffle** (`⌘S`) toggles random-order playback within the active playlist
 
-The current mode is shown on the transport bar.
+The repeat button sits at the left end of the transport controls and the
+shuffle button at the right end; each is highlighted while its mode is on.
 
 ### Progress bar
 

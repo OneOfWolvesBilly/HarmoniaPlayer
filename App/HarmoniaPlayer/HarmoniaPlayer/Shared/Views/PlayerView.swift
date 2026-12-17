@@ -55,8 +55,7 @@ import AppKit
 /// - Album art (from metadata) or a placeholder
 /// - Track title and artist
 /// - Seek slider with current position and total duration
-/// - Transport controls: Previous, Play/Pause, Stop, Next
-/// - Repeat and Shuffle mode buttons
+/// - Transport row: Repeat, Previous, Play/Pause, Stop, Next, Shuffle
 /// - Playback status label
 struct PlayerView: View {
 
@@ -71,8 +70,7 @@ struct PlayerView: View {
             AlbumArtView()
             TrackLabelsView()
             SeekBarView()
-            TransportControlsView()
-            ModeControlsView()
+            TransportRowView()
             VolumeSliderView()
             StatusLabelView()
         }
@@ -221,6 +219,17 @@ private struct SeekBarView: View {
 
 // MARK: - Transport Controls
 
+/// Repeat, the transport buttons, and Shuffle on one row.
+private struct TransportRowView: View {
+    var body: some View {
+        HStack(spacing: 24) {
+            RepeatButtonView()
+            TransportControlsView()
+            ShuffleButtonView()
+        }
+    }
+}
+
 /// Previous, Play/Pause, Stop, Next buttons.
 private struct TransportControlsView: View {
 
@@ -281,10 +290,8 @@ private struct TransportControlsView: View {
     }
 }
 
-// MARK: - Mode Controls
-
-/// Repeat and Shuffle toggle buttons.
-private struct ModeControlsView: View {
+/// Repeat toggle button.
+private struct RepeatButtonView: View {
 
     @EnvironmentObject private var appState: AppState
     @Environment(PlaybackController.self) private var playbackController
@@ -295,31 +302,17 @@ private struct ModeControlsView: View {
     }
 
     var body: some View {
-        HStack(spacing: 20) {
-            // Repeat cycles: off → all → one → off
-            Button {
-                playbackController.cycleRepeatMode()
-            } label: {
-                Image(systemName: repeatIcon)
-                    .foregroundStyle(playbackController.repeatMode == .off
-                        ? Color.secondary
-                        : Color.accentColor)
-            }
-            .accessibilityIdentifier("repeat-button")
-            .help(repeatHelpText)
-
-            // Shuffle toggles on/off
-            Button {
-                playbackController.toggleShuffle()
-            } label: {
-                Image(systemName: "shuffle")
-                    .foregroundStyle(playbackController.isShuffled
-                        ? Color.accentColor
-                        : Color.secondary)
-            }
-            .accessibilityIdentifier("shuffle-button")
-            .help(playbackController.isShuffled ? L("shuffle_on") : L("shuffle_off"))
+        // Repeat cycles: off → all → one → off
+        Button {
+            playbackController.cycleRepeatMode()
+        } label: {
+            Image(systemName: repeatIcon)
+                .foregroundStyle(playbackController.repeatMode == .off
+                    ? Color.secondary
+                    : Color.accentColor)
         }
+        .accessibilityIdentifier("repeat-button")
+        .help(repeatHelpText)
         .buttonStyle(.plain)
         .disabled(playlistCollection.playlist.tracks.isEmpty)
     }
@@ -340,6 +333,34 @@ private struct ModeControlsView: View {
         case .all: return L("repeat_all")
         case .one: return L("repeat_one")
         }
+    }
+}
+
+/// Shuffle toggle button.
+private struct ShuffleButtonView: View {
+
+    @EnvironmentObject private var appState: AppState
+    @Environment(PlaybackController.self) private var playbackController
+    @Environment(PlaylistCollection.self) private var playlistCollection
+
+    private func L(_ key: String) -> String {
+        NSLocalizedString(key, bundle: appState.languageBundle, comment: "")
+    }
+
+    var body: some View {
+        // Shuffle toggles on/off
+        Button {
+            playbackController.toggleShuffle()
+        } label: {
+            Image(systemName: "shuffle")
+                .foregroundStyle(playbackController.isShuffled
+                    ? Color.accentColor
+                    : Color.secondary)
+        }
+        .accessibilityIdentifier("shuffle-button")
+        .help(playbackController.isShuffled ? L("shuffle_on") : L("shuffle_off"))
+        .buttonStyle(.plain)
+        .disabled(playlistCollection.playlist.tracks.isEmpty)
     }
 }
 

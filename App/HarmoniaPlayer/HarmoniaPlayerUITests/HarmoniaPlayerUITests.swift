@@ -100,6 +100,33 @@ final class HarmoniaPlayerUITests: XCTestCase {
                       "shuffle-button must exist in PlayerView")
     }
 
+    /// Verifies that repeat sits left of previous and shuffle right of next,
+    /// on the same row as the play/pause button.
+    func testTransportRow_RepeatAndShuffleFlankTransportButtons() {
+        let repeatButton = app.buttons["repeat-button"]
+        let previous = app.buttons["previous-button"]
+        let playPause = app.buttons["play-pause-button"]
+        let next = app.buttons["next-button"]
+        let shuffle = app.buttons["shuffle-button"]
+        for (button, id) in [(repeatButton, "repeat-button"),
+                             (previous, "previous-button"),
+                             (playPause, "play-pause-button"),
+                             (next, "next-button"),
+                             (shuffle, "shuffle-button")] {
+            XCTAssertTrue(button.waitForExistence(timeout: 5),
+                          "\(id) must exist in PlayerView")
+        }
+
+        XCTAssertLessThanOrEqual(repeatButton.frame.maxX, previous.frame.minX,
+                                 "repeat-button must be left of previous-button")
+        XCTAssertLessThanOrEqual(next.frame.maxX, shuffle.frame.minX,
+                                 "shuffle-button must be right of next-button")
+        XCTAssertEqual(repeatButton.frame.midY, playPause.frame.midY, accuracy: 4,
+                       "repeat-button must sit on the transport row")
+        XCTAssertEqual(shuffle.frame.midY, playPause.frame.midY, accuracy: 4,
+                       "shuffle-button must sit on the transport row")
+    }
+
     // MARK: - Utility Row Tests
 
     /// Verifies that the more button sits above the album art and that
