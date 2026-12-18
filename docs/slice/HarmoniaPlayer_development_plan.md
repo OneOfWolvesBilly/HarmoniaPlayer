@@ -807,7 +807,7 @@ Slice 6, the gate moved twice as scope expanded:
   own numbered slice instead.
 - **AppState decomposition refactor (pre-Pro milestone)** — the program
   that precedes the Pro tier. It carries no version label of its own:
-  releases are cut by tagging `main` (§11.22), so each completed stage
+  releases are cut by tagging `main` (§11.23), so each completed stage
   ships with whichever release is tagged after it lands. Design
   authority: `docs/slice/appstate_refactor_plan.md`.
   Opened stages: Slice 10 (token cleanup), Slice 12 (strict-concurrency
@@ -1031,7 +1031,7 @@ main-thread exception terminates the process and writes a crash report,
 adds a Debug-only launch-argument trigger to verify it in the real app,
 and guards the registration with a hosted unit test. The Slice 9-AA
 window-lifecycle decisions (D5) are unchanged. Ships in v1.0.1
-(see §11.22).
+(see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1115,7 +1115,7 @@ the whole string out while the row keeps its two-line height, and the
 extra lines are painted over the next source. This slice removes the cap
 so every source row is as tall as its text, keys the rows by position so
 identical sources render as separate rows, and keeps the text selectable.
-Ships in v1.0.1 (see §11.22).
+Ships in v1.0.1 (see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1135,7 +1135,7 @@ sections without scrolling. This slice declares the window as a plain
 Player windows, supplies the app-menu "Settings…" item and ⌘, from
 `HarmoniaPlayerCommands`, opens the window at a size that shows the whole
 form, and leaves its frame to AppKit's per-scene autosave. Ships in
-v1.0.1 (see §11.22).
+v1.0.1 (see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1156,7 +1156,7 @@ right; the row has a fixed height, so the art never moves. The row is its
 own `UtilityRowView` struct, so toggling it re-renders the row alone. An
 expanded row collapses on its own once the pointer has been off it for a
 delay set in Settings → Now Playing (`hp.utilityRowCollapseDelay`, 3 s
-default, 1–10 s or Never). Ships in v1.0.1 (see §11.22).
+default, 1–10 s or Never). Ships in v1.0.1 (see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1177,7 +1177,7 @@ row re-renders only when the data it reads changes, and keeps the decoded
 artwork in an `ArtworkImageCache` that decodes once per track. While
 playing only the seek row re-renders; a resize decodes nothing; a track
 change decodes once. Nothing the user sees changes apart from the flash
-being gone. Ships in v1.0.1 (see §11.22).
+being gone. Ships in v1.0.1 (see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1195,7 +1195,7 @@ and shuffle to the right of next, 24 pt apart like the other buttons, and
 removes the separate row; the album art gains its height. The icons keep
 their size, tints, tooltips, and enabled rule, and each button is its own
 view, so pressing one re-renders that button alone. Ships in v1.0.1
-(see §11.22).
+(see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1215,13 +1215,32 @@ and the Settings values already are: `PlaybackController.volume` and
 `PlaylistCollection.activePlaylistIndex` write their keys in `didSet`,
 `saveVolume()` is removed, and the terminate-time save writes only the
 playlists. The key names and types are unchanged, so values stored by
-v1.0.0 are read as before. Ships in v1.0.1 (see §11.22).
+v1.0.0 are read as before. Ships in v1.0.1 (see §11.23).
 
 | Slice | Content | Status |
 |---|---|---|
 | 26-A | Volume and active playlist index stored at change time | ✅ |
 
-### 11.22 Version Targets
+### 11.22 Slice 27: Mini Player Repeat Button at the Left End (layout adjustment)
+
+**Spec:** `docs/slice/slice_27_micro.md`
+
+Layout-adjustment slice against the shipped app, outside the AppState
+decomposition refactor program. The Mini Player showed its repeat button
+to the right of next, while the main window has it to the left of
+previous. This slice moves the Mini Player's repeat button to the left
+end of its row, so the row reads repeat, previous, play / pause, next,
+shuffle, track list, and repeat and shuffle flank the transport buttons
+in both windows. The button keeps its icon, size, colours, and action;
+the row's 16 pt spacing and its other buttons are unchanged. The six
+buttons of the row gain `mini-` accessibility identifiers, and a UI test
+checks their order. Ships in v1.0.1 (see §11.23).
+
+| Slice | Content | Status |
+|---|---|---|
+| 27-A | Mini Player repeat button at the left end of the row | ✅ |
+
+### 11.23 Version Targets
 
 | Version | Gate | Description |
 |---|---|---|
@@ -1246,7 +1265,7 @@ slice has not opened yet has no slice number (no reservations).
 | 24 | Player panel: the album art no longer flashes when the volume slider gains or loses focus or the window is resized; each row of the panel re-renders on its own data, and the artwork is decoded once per track | ✅ |
 | 25 | Player panel: repeat and shuffle sit at the two ends of the transport row instead of on a row of their own | ✅ |
 | at open | Secondary windows come back at relaunch: the Equalizer is restored when it was open at quit, and the Mini Player is kept away only by a close-on-launch workaround in `HarmoniaPlayerApp.init`; declare `.restorationBehavior(.disabled)` on the Mini Player, Equalizer, Settings, and File Info scenes and retire the workaround. Launch always shows the main window: today, force-quitting after ten seconds or more in the Mini Player and relaunching shows no window until the app is reopened from the Dock. The main window and the Mini Player switch through one action that closes the other and then opens the requested one, used by every entry point, instead of the present rule that waits for a window to become key (`slice_window_restoration_micro_draft.md`); its own slice, position in the order decided at open | not opened |
-| at open | Mini Player: the repeat button sits to the right of next, while the main window has it to the left of previous; move it to the far left so both windows share the order repeat, previous, play/pause, next, shuffle (`slice_mini_player_rework_micro_draft.md`); whether it is its own slice or part of a wider Mini Player rework is decided at open | not opened |
+| 27 | Mini Player: the repeat button sits at the left end of the row, where the main window has it, instead of to the right of next; both windows share the order repeat, previous, play/pause, next, shuffle | ✅ |
 
 Deferred past v1.0.1: legacy tag-text encoding (ID3 text without a
 declared Unicode encoding) — no operational impact while tag editing

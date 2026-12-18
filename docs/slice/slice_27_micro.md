@@ -24,7 +24,7 @@ are.
 
 | Sub-slice | Content | Tier | Status |
 |---|---|---|---|
-| 27-A | Mini Player repeat button at the left end of the row | Free | ⬜ |
+| 27-A | Mini Player repeat button at the left end of the row | Free | ✅ |
 
 ### Goals
 
@@ -86,7 +86,7 @@ location when v1.0.1 ships).
 
 ---
 
-## Slice 27-A: Mini Player repeat button at the left end of the row ⬜
+## Slice 27-A: Mini Player repeat button at the left end of the row ✅
 
 ### Goal
 
@@ -258,3 +258,27 @@ added: no logic changes.
 - Manual recipe: only one HarmoniaPlayer instance may run at a time (the
   App Store build and an Xcode build share the bundle ID and
   `playlists.json`).
+
+Execution amendments (recorded at close-out):
+
+- Red set: `testMiniPlayer_RepeatSitsLeftOfPrevious` failed on its first
+  position check (`mini-repeat-button` right edge 1553.5,
+  `mini-previous-button` left edge 1438.0); the six existence checks
+  passed. `continueAfterFailure` is false, so the later order checks and
+  the shared-row check did not run on the red build; all of them pass on
+  green, commit bf9c9db.
+- AC1 on bf9c9db: each of the six identifiers once; `cycleRepeatMode()`
+  on line 400, `playPreviousTrack()` on line 409. AC7: no match.
+- AC3: unit 569 passed / 5 skipped / 0 failed; UITests 13 passed.
+- AC4 and AC5 checked by Chen on `main` at bf9c9db: passed.
+- AC6 on a clean build: `MiniPlayerView.swift` 0; app target 32
+  (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+  `AppDelegate.swift` 2), unchanged. The new UI test adds 8 main-actor
+  isolation diagnostics to the UITest target, of the kind
+  `HarmoniaPlayerUITests.swift` already has; C5 covers the app target.
+- Docs at close-out, beyond the three in Files:
+  `appstate_refactor_plan.md` follows the Version Targets renumbering to
+  §11.23.
+- AC8: `user_guide.md`'s Mini Player section does not mention the
+  playlist picker, seek slider, or volume slider; nothing it states is
+  wrong, and it is left as it is.

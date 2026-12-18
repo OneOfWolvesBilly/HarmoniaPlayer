@@ -257,6 +257,14 @@ counting method: all three have zero warnings, and the app-target rows
 (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
 `AppDelegate.swift` 2) are unchanged. The tables below stand as recorded.
 
+**Slice 27 re-measurement.** The Mini Player repeat-position change
+touched `MiniPlayerView.swift` (no row). Re-measured on a clean build
+with the same counting method: it keeps zero warnings, and the app-target
+rows (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+`AppDelegate.swift` 2) are unchanged. The new UI test adds 8 main-actor
+isolation diagnostics of the kind the UITest row already holds; that row
+is not re-recorded here. The tables below stand as recorded.
+
 **App target — 32**
 
 | File | Warnings | Dominant kind |
