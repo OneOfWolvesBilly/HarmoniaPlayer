@@ -127,6 +127,35 @@ final class HarmoniaPlayerUITests: XCTestCase {
                        "shuffle-button must sit on the transport row")
     }
 
+    /// Verifies the Mini Player's buttons read repeat, previous, play/pause,
+    /// next, shuffle, track list from left to right on one row.
+    func testMiniPlayer_RepeatSitsLeftOfPrevious() {
+        app.typeKey("m", modifierFlags: [.command, .shift])
+        // Return to the main window so the app ends the test where the
+        // other tests expect it.
+        addTeardownBlock { [app] in
+            app?.typeKey("m", modifierFlags: [.command, .shift])
+            _ = app?.buttons["repeat-button"].waitForExistence(timeout: 5)
+        }
+
+        let ids = ["mini-repeat-button", "mini-previous-button",
+                   "mini-play-pause-button", "mini-next-button",
+                   "mini-shuffle-button", "mini-track-list-button"]
+        let buttons = ids.map { app.buttons[$0] }
+        for (button, id) in zip(buttons, ids) {
+            XCTAssertTrue(button.waitForExistence(timeout: 5),
+                          "\(id) must exist in the Mini Player")
+        }
+
+        for index in 0..<(buttons.count - 1) {
+            XCTAssertLessThanOrEqual(
+                buttons[index].frame.maxX, buttons[index + 1].frame.minX,
+                "\(ids[index]) must be left of \(ids[index + 1])")
+        }
+        XCTAssertEqual(buttons[0].frame.midY, buttons[2].frame.midY, accuracy: 4,
+                       "mini-repeat-button must sit on the Mini Player's button row")
+    }
+
     // MARK: - Utility Row Tests
 
     /// Verifies that the more button sits above the album art and that

@@ -19,7 +19,7 @@
 //  │ │ art  │  ─────────────────────────────     │  ← seek slider
 //  │ └──────┘  0:42                        3:30  │
 //  │                                             │
-//  │          ◀◀   ⏸   ▶▶   🔁   🔀              │
+//  │        🔁   ◀◀   ⏸   ▶▶   🔀   ☰            │
 //  │  🔈  ────────●────────────────────  🔊      │  ← volume slider
 //  └─────────────────────────────────────────────┘
 //
@@ -396,11 +396,22 @@ struct MiniPlayerView: View {
         HStack(spacing: 16) {
             Spacer()
 
+            // Repeat
+            Button { playbackController.cycleRepeatMode() } label: {
+                Image(systemName: playbackController.repeatMode == .one ? "repeat.1" : "repeat")
+                    .font(.system(size: 12))
+                    .foregroundStyle(playbackController.repeatMode != .off
+                                     ? Color.accentColor : Color.primary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("mini-repeat-button")
+
             Button { Task { await playbackController.playPreviousTrack() } } label: {
                 Image(systemName: "backward.fill").font(.system(size: 13))
             }
             .buttonStyle(.plain)
             .disabled(playlistCollection.playlist.tracks.isEmpty)
+            .accessibilityIdentifier("mini-previous-button")
 
             Button {
                 Task {
@@ -417,21 +428,14 @@ struct MiniPlayerView: View {
             }
             .buttonStyle(.plain)
             .disabled(playlistCollection.playlist.tracks.isEmpty)
+            .accessibilityIdentifier("mini-play-pause-button")
 
             Button { Task { await playbackController.playNextTrack() } } label: {
                 Image(systemName: "forward.fill").font(.system(size: 13))
             }
             .buttonStyle(.plain)
             .disabled(playlistCollection.playlist.tracks.isEmpty)
-
-            // Repeat
-            Button { playbackController.cycleRepeatMode() } label: {
-                Image(systemName: playbackController.repeatMode == .one ? "repeat.1" : "repeat")
-                    .font(.system(size: 12))
-                    .foregroundStyle(playbackController.repeatMode != .off
-                                     ? Color.accentColor : Color.primary)
-            }
-            .buttonStyle(.plain)
+            .accessibilityIdentifier("mini-next-button")
 
             // Shuffle
             Button { playbackController.toggleShuffle() } label: {
@@ -441,6 +445,7 @@ struct MiniPlayerView: View {
                                      ? Color.accentColor : Color.primary)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("mini-shuffle-button")
 
             // Track list — opens a popover showing all tracks in the current playlist.
             // Format-gated tracks (Pro-only formats on Free tier) show a lock icon.
@@ -453,6 +458,7 @@ struct MiniPlayerView: View {
             }
             .buttonStyle(.plain)
             .disabled(playlistCollection.playlist.tracks.isEmpty)
+            .accessibilityIdentifier("mini-track-list-button")
             .popover(isPresented: $showTrackList, arrowEdge: .top) {
                 trackListPopover
             }

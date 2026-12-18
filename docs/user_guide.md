@@ -324,7 +324,8 @@ Open a compact floating player window via **Window → Mini Player**
 Player button in the Now Playing area's expanded more row. The Mini Player:
 
 - Shows the current track title and artist with a marquee scroll for long names
-- Provides previous / play / pause / next controls
+- Provides repeat, previous, play / pause, next, and shuffle controls in the
+  same left-to-right order as the main window, followed by a track list button
 - Can be set to float above other windows (**Settings → Mini Player → Always on Top**)
 - Has adjustable scroll speed and pause length for the marquee text
 
