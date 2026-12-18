@@ -39,7 +39,7 @@ test targets from the Swift 5 language mode to Swift 6.
   milestone: it precedes the Pro tier (v2.0.0) but carries no version
   label of its own. Releases are cut by tagging `main`, so each completed
   stage ships with whichever release is tagged after it lands
-  (`HarmoniaPlayer_development_plan.md` §11.21). The same milestone also
+  (`HarmoniaPlayer_development_plan.md` §11.22). The same milestone also
   carries candidate slices outside this program (window-menu declarative
   semantics, lyrics expansion backlog, …), numbered when they open.
 - **Out of scope.** HarmoniaCore (hexagonal architecture is clean; only
@@ -417,7 +417,8 @@ Folded in at the Slice 20 spec freeze (file-state check):
 - Stragglers kept on AppState: the terminate-time save-all and the Mini
   Player playlist switch (cross-store orchestration).
 - The volume is no longer written as a side effect of every playlist
-  save; only at terminate until BL-17A-01.
+  save. It was written only at terminate until Slice 26, which stores it
+  when it changes (`slice_26_micro.md`).
 
 ### 7.5 Swift 6 language-mode switch + close-out
 Remove `SWIFT_VERSION = 5.0` overrides and `SWIFT_STRICT_CONCURRENCY`

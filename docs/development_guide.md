@@ -125,7 +125,7 @@ HarmoniaPlayer/
 │       │   ├── Shared/                           # Platform-independent code
 │       │   │   ├── Models/
 │       │   │   │   ├── AlertCenter.swift            # Alert/paywall/File Info store
-│       │   │   │   ├── AppState.swift               # Composition root: stores, wiring, save-all
+│       │   │   │   ├── AppState.swift               # Composition root: stores, wiring, terminate-time playlist save
 │       │   │   │   ├── AudioFileItem.swift          # Drag-and-drop Transferable (file import)
 │       │   │   │   ├── PlaylistReorderItem.swift    # Drag-and-drop Transferable (row reorder)
 │       │   │   │   ├── CoreFeatureFlags.swift       # Free/Pro feature flags

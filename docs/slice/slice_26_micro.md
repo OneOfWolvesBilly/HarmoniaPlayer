@@ -20,7 +20,7 @@ and the selected tab behave the same way.
 
 | Sub-slice | Content | Tier | Status |
 |---|---|---|---|
-| 26-A | Volume and active playlist index stored at change time | Free | ⬜ |
+| 26-A | Volume and active playlist index stored at change time | Free | ✅ |
 
 ### Goals
 
@@ -87,7 +87,7 @@ location when v1.0.1 ships).
 
 ---
 
-## Slice 26-A: Volume and active playlist index stored at change time ⬜
+## Slice 26-A: Volume and active playlist index stored at change time ✅
 
 ### Goal
 
@@ -267,3 +267,40 @@ unchanged.
   App Store build and an Xcode build share the bundle ID and
   `playlists.json`). Use `kill -9`, not ⌘Q: a normal quit also stores the
   values on bc0ae81 and hides the difference.
+
+Execution amendments (recorded at close-out):
+
+- Red set: exactly the four tests of the TDD matrix failed; 565 passed /
+  5 skipped. Green, commit 0bf8f54: unit 569 passed / 5 skipped /
+  0 failed; UITests 12 passed.
+- AC1 on 0bf8f54: `saveVolume` 0 matches; one `userDefaults.set` per key,
+  in `didSet` (`PlaybackController.swift:92`,
+  `PlaylistCollection.swift:50`). AC9: no match.
+- AC4 on a signed Release build of the green tree, with the state read
+  through the Accessibility API: volume 0.734 → 0.42 and third tab →
+  first tab, `kill -9`, relaunch: 0.42, first tab. The same steps on a
+  bc0ae81 build (0.42 → 0.6, first tab → second tab): relaunch showed
+  0.42 and the first tab.
+- AC5 on a Release probe build of the green tree (probe lines removed
+  before the code commit): the volume was set 100 times over about 5 s
+  through the slider's accessibility value, not by a mouse drag, with
+  playback stopped. `VolumeSliderView` 1; `PlayerView`, `UtilityRowView`,
+  and `PlaylistView` 0.
+- AC6 (a–d) and AC7 checked by Chen on `main` at 0bf8f54: all passed.
+- AC8 on a clean Release build: the three changed files 0; app target 32
+  (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+  `AppDelegate.swift` 2), unchanged.
+- AC10: lines changed beyond the "Docs (at green)" table, found while
+  reading the four docs in full: `api_reference.md` §3 intro, §5.14
+  `setVolume`, and §5.16 Tabs; `module_boundary.md` §4.11(d).
+- Docs at close-out, beyond the four in Files: `development_guide.md`.
+  Its project-structure comment for `AppState.swift` said "save-all",
+  which this slice ended; it now says "terminate-time playlist save".
+  The Docs paragraph above says the guide needs no change; that
+  statement missed this comment.
+- The development plan's v1.0.1 contents row for windows at relaunch is
+  extended in the same commit. A force quit after ten seconds or more in
+  the Mini Player, followed by a relaunch, shows no window; bc0ae81
+  behaves the same, so this slice did not cause it. The row now also
+  states that launch always shows the main window and that the main
+  window and the Mini Player switch through one action.

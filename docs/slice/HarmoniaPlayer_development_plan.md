@@ -807,7 +807,7 @@ Slice 6, the gate moved twice as scope expanded:
   own numbered slice instead.
 - **AppState decomposition refactor (pre-Pro milestone)** — the program
   that precedes the Pro tier. It carries no version label of its own:
-  releases are cut by tagging `main` (§11.21), so each completed stage
+  releases are cut by tagging `main` (§11.22), so each completed stage
   ships with whichever release is tagged after it lands. Design
   authority: `docs/slice/appstate_refactor_plan.md`.
   Opened stages: Slice 10 (token cleanup), Slice 12 (strict-concurrency
@@ -1031,7 +1031,7 @@ main-thread exception terminates the process and writes a crash report,
 adds a Debug-only launch-argument trigger to verify it in the real app,
 and guards the registration with a hosted unit test. The Slice 9-AA
 window-lifecycle decisions (D5) are unchanged. Ships in v1.0.1
-(see §11.21).
+(see §11.22).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1115,7 +1115,7 @@ the whole string out while the row keeps its two-line height, and the
 extra lines are painted over the next source. This slice removes the cap
 so every source row is as tall as its text, keys the rows by position so
 identical sources render as separate rows, and keeps the text selectable.
-Ships in v1.0.1 (see §11.21).
+Ships in v1.0.1 (see §11.22).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1135,7 +1135,7 @@ sections without scrolling. This slice declares the window as a plain
 Player windows, supplies the app-menu "Settings…" item and ⌘, from
 `HarmoniaPlayerCommands`, opens the window at a size that shows the whole
 form, and leaves its frame to AppKit's per-scene autosave. Ships in
-v1.0.1 (see §11.21).
+v1.0.1 (see §11.22).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1156,7 +1156,7 @@ right; the row has a fixed height, so the art never moves. The row is its
 own `UtilityRowView` struct, so toggling it re-renders the row alone. An
 expanded row collapses on its own once the pointer has been off it for a
 delay set in Settings → Now Playing (`hp.utilityRowCollapseDelay`, 3 s
-default, 1–10 s or Never). Ships in v1.0.1 (see §11.21).
+default, 1–10 s or Never). Ships in v1.0.1 (see §11.22).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1177,7 +1177,7 @@ row re-renders only when the data it reads changes, and keeps the decoded
 artwork in an `ArtworkImageCache` that decodes once per track. While
 playing only the seek row re-renders; a resize decodes nothing; a track
 change decodes once. Nothing the user sees changes apart from the flash
-being gone. Ships in v1.0.1 (see §11.21).
+being gone. Ships in v1.0.1 (see §11.22).
 
 | Slice | Content | Status |
 |---|---|---|
@@ -1195,13 +1195,33 @@ and shuffle to the right of next, 24 pt apart like the other buttons, and
 removes the separate row; the album art gains its height. The icons keep
 their size, tints, tooltips, and enabled rule, and each button is its own
 view, so pressing one re-renders that button alone. Ships in v1.0.1
-(see §11.21).
+(see §11.22).
 
 | Slice | Content | Status |
 |---|---|---|
 | 25-A | Repeat and shuffle join the transport row | ✅ |
 
-### 11.21 Version Targets
+### 11.21 Slice 26: Volume and Active Playlist Stored on Change (defect fix)
+
+**Spec:** `docs/slice/slice_26_micro.md`
+
+Defect-fix slice against the shipped app, outside the AppState
+decomposition refactor program. The volume was stored only when the app
+quit normally, and the selected playlist tab only when a playlist's
+content changed or the app quit normally, so a force quit or a crash
+brought back an older volume and could reopen a tab the user had already
+left. This slice stores both when they change, the way repeat, shuffle,
+and the Settings values already are: `PlaybackController.volume` and
+`PlaylistCollection.activePlaylistIndex` write their keys in `didSet`,
+`saveVolume()` is removed, and the terminate-time save writes only the
+playlists. The key names and types are unchanged, so values stored by
+v1.0.0 are read as before. Ships in v1.0.1 (see §11.22).
+
+| Slice | Content | Status |
+|---|---|---|
+| 26-A | Volume and active playlist index stored at change time | ✅ |
+
+### 11.22 Version Targets
 
 | Version | Gate | Description |
 |---|---|---|
@@ -1219,13 +1239,13 @@ slice has not opened yet has no slice number (no reservations).
 | 17 | Crash-on-exception policy | ✅ |
 | 21 | File Info SOURCE section: a long URL overlaps the next row | ✅ |
 | 22 | Settings window cannot be enlarged to fit its form without scrolling | ✅ |
-| at open | Change-time persistence of `volume` and `activePlaylistIndex` (BL-17A-01) | not opened |
+| 26 | Change-time persistence of `volume` and `activePlaylistIndex` (BL-17A-01) | ✅ |
 | at open | Playlist interaction latency and CPU load while playing | not opened |
 | at open | Import speed for large batches | not opened |
 | 23 | Player panel: the utility controls (lyrics, equalizer, Mini Player, more) sit in an expandable row above the album art instead of overlaying it; the row auto-collapses after a Settings-adjustable delay | ✅ |
 | 24 | Player panel: the album art no longer flashes when the volume slider gains or loses focus or the window is resized; each row of the panel re-renders on its own data, and the artwork is decoded once per track | ✅ |
 | 25 | Player panel: repeat and shuffle sit at the two ends of the transport row instead of on a row of their own | ✅ |
-| at open | Secondary windows come back at relaunch: the Equalizer is restored when it was open at quit, and the Mini Player is kept away only by a close-on-launch workaround in `HarmoniaPlayerApp.init`; declare `.restorationBehavior(.disabled)` on the Mini Player, Equalizer, Settings, and File Info scenes and retire the workaround (`slice_window_restoration_micro_draft.md`); its own slice, position in the order decided at open | not opened |
+| at open | Secondary windows come back at relaunch: the Equalizer is restored when it was open at quit, and the Mini Player is kept away only by a close-on-launch workaround in `HarmoniaPlayerApp.init`; declare `.restorationBehavior(.disabled)` on the Mini Player, Equalizer, Settings, and File Info scenes and retire the workaround. Launch always shows the main window: today, force-quitting after ten seconds or more in the Mini Player and relaunching shows no window until the app is reopened from the Dock. The main window and the Mini Player switch through one action that closes the other and then opens the requested one, used by every entry point, instead of the present rule that waits for a window to become key (`slice_window_restoration_micro_draft.md`); its own slice, position in the order decided at open | not opened |
 
 Deferred past v1.0.1: legacy tag-text encoding (ID3 text without a
 declared Unicode encoding) — no operational impact while tag editing

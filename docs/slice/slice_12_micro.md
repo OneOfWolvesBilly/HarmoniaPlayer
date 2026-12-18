@@ -250,6 +250,13 @@ counting method: it keeps zero warnings, and the app-target rows
 (`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
 `AppDelegate.swift` 2) are unchanged. The tables below stand as recorded.
 
+**Slice 26 re-measurement.** The change-time persistence fix touched
+`PlaybackController.swift`, `PlaylistCollection.swift`, and
+`AppState.swift` (no rows). Re-measured on a clean build with the same
+counting method: all three have zero warnings, and the app-target rows
+(`PlaylistView.swift` 16, `HarmoniaPlayerApp.swift` 14,
+`AppDelegate.swift` 2) are unchanged. The tables below stand as recorded.
+
 **App target — 32**
 
 | File | Warnings | Dominant kind |
